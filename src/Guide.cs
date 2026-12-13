@@ -26,13 +26,28 @@ internal static class Guide
         "M3 火龙与迅龙","M3 历战冰牙龙","MR125 金火龙与银火龙","M5 惶怒恐暴龙","M5 雾瘴尸套龙",
         "查看月辰武器店的改装委托","M3 历战惨爪龙","查看联动任务开放状态"];
     public static string Describe(Key k){
-        if(k.Family==22)return "加工屋 → 猎虫管理。核对猎虫型号、强化分支与属性。";
+        if(k.Family==22)return k.Id is 190 or 191 or 192
+            ? "龙魂虫系列来自最终幻想联动。请核对贝希摩斯任务进度，再到加工屋查看猎虫强化。"
+            : "加工屋 → 猎虫管理。核对猎虫型号、强化分支与属性。";
         if(!Book.Rows.TryGetValue(k,out var e))return "该型号暂缺可靠资料，请在加工屋核对。";
         if(k.Family==20)return "CAPCOM 活动任务｜"+(e.Rarity>=9?
             "大师★6「雷霆鸣神，降临」收集刻印的宝珠，或「灭日」收集封印的宝珠。":
             "★9「穷贼啮猎人！」或「本尊的名字是熔岩龙」收集宝珠。")+"鉴定结果随机，未核实该珠的具体掉落池。";
         if(k.Family==21)return "社区攻略｜"+Tools[k.Id]+"。改装线索为 "+Upgrades[k.Id]+"。";
         var recipe=e.Route;
+        if(recipe=="Preorder")return "预购特典。请先核对本体预购奖励，再到小屋向管家确认领取情况。";
+        if(recipe=="Defender")return "防卫队系列可直接在据点的装备商店购买。";
+        if(recipe=="Guardian")return "守护者系列。到自己的小屋，向管家领取新手支援装备。";
+        if(recipe=="Arena"){
+            string range=k.Id switch {37=>"01 至 07",181=>"08 和 09",374=>"大师 01 至 05",463=>"大师 06 和 07",_=>throw new InvalidDataException()};
+            return "社区攻略｜集会区域 → 斗技大会。"+range+" 每场都要达到 B 级或以上。";
+        }
+        if(recipe=="Room"){
+            string part=k.Id switch {367=>"石篇",368=>"铁明篇",369=>"铁暗篇",370=>"银篇",_=>throw new InvalidDataException()};
+            return "社区攻略｜在月辰小屋向管家接取「理想房间喵！」系列委托。完成"+part+"后找管家领取。";
+        }
+        if(recipe=="Artemis")return "电影联动防具。原活动「新世界」奖励巧克力，每件需要 1 个。活动已结束，请核对已有素材。";
+        if(k.QuestOnly)return "电影联动任务「新世界」的预设武器。仅供识别，不能作为普通武器登记。";
         if(recipe=="Safi")return "装备资料｜集会区域的冥赤龙紧急任务，鉴定觉醒武器。请核对开放时间。";
         if(recipe=="Kulve")return "装备资料｜绚辉龙鉴定武器，查看集会区域的特别调查。"+(e.Rarity>=9?"大师版另需到加工屋用大师素材强化。":"");
         if(recipe=="")return "装备资料｜未核实配方，请查加工屋的"+(k.Weapon?"武器派生图":k.Family==5?"护石生产与强化":"防具生产列表")+"及游戏内解锁条件。";

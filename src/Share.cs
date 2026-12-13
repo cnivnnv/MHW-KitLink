@@ -32,7 +32,8 @@ internal sealed record Build(Key[] Keys,int[] Jewels,int[] Mods,int InsectElemen
         Require(Keys.Length==10 && Jewels.Length==27 && Mods.Length==5 && Tuning.Length==Gear.TuningSize,"字段长度错误。");
         if(Reference){
             Require(Keys.Take(9).Any(k=>!k.None),"请至少选一件能确认的装备。");
-            Require(Keys[9].None && WeaponRank==0 && InsectElement==-1 && Mods.All(m=>m==-1) &&
+            Require(Keys[9].None || Keys[0].Glaive,"请先选择操虫棍，再指定猎虫。");
+            Require(WeaponRank==0 && InsectElement==-1 && Mods.All(m=>m==-1) &&
                 Tuning.All(t=>t==0),"参考码不能指定未核实的武器参数。");
         }
         for(int i=0;i<10;i++){

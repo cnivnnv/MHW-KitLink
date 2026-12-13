@@ -82,6 +82,19 @@ static class Scenarios
         var noBug=Match.Resolve(receiver,bug);
         Require(noBug.Selected.Indices[0]==4 && noBug.Issues.Any(x=>x.Position==9),"wrong bug element");
         receiver.GearBox[70]=Item(70,22,65,bug:3);
+        var named=Enumerable.Repeat(Key.Empty,10).ToArray();
+        named[0]=new Key(16,244);named[9]=new Key(22,65);
+        var refBug=Build.Decode(Build.Picture(named,Blank(27),0).Encode());
+        Require(Match.Resolve(receiver,refBug).Selected.Indices[9]==12,"prefer the linked matching kinsect");
+        named[9]=new Key(22,192);
+        var unknown=Build.Picture(named,Blank(27),0);
+        var kept=Match.Resolve(receiver,unknown);
+        Require(kept.Selected.Indices[0]==4 && kept.Missing.Contains(named[9]),"missing insect keeps local weapon");
+        receiver.GearBox[115]=Item(115,22,192,bug:4);
+        var found=Match.Resolve(receiver,unknown);
+        Require(found.Selected.Indices[9]==115 && found.Selected.Parts[0]==115,"use local kinsect index");
+        named[0]=new Key(9,241);
+        try{Build.Picture(named,Blank(27),0);throw new Exception("non-glaive kinsect accepted");}catch(InvalidDataException){}
         var ok=Match.Resolve(receiver,bug);
         Require(ok.Selected.Indices[0]==3 && ok.Selected.Indices[9]==70 && ok.Selected.Parts[0]==70,"foreign bug index");
         var bytes=Frame.Create(receiver);NativeSet.Commit(bytes,receiver,ok);Require(Frame.Read(bytes,receiver,ok.Destination).Same(ok.Selected),"registered layout");

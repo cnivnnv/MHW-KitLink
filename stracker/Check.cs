@@ -32,7 +32,7 @@ static class CheckStracker {
     }
     static string Report(string root){
         var b=new StringBuilder();
-        b.AppendLine("KitLink    /    Stracker 0.4.0 beta 5    ·    当前快捷键 "+Hotkey());
+        b.AppendLine("KitLink    /    Stracker 0.4.0 beta 6    ·    当前快捷键 "+Hotkey());
         b.AppendLine("独立面板自带 .NET 8 运行文件，不需要另装 .NET 11。");
         try{
             var version=Convert.ToInt32(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber","0"));

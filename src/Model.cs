@@ -12,6 +12,8 @@ internal readonly record struct Key(int Family, int Id)
     public bool Weapon => Family is >=6 and <=19;
     public bool Gun => Family is 18 or 19;
     public bool Glaive => Family == 16;
+    public bool QuestOnly => Weapon && Book.Rows.TryGetValue(this,out var entry) && entry.Route=="QuestOnly";
+    public string Display => Book.Variants.Contains(this) ? $"{Label} R{Book.Rows[this].Rarity} #{Id}" : Label;
     public bool Fits(int slot) => slot switch {
         0 => Weapon, >=1 and <=6 => None || Family == slot-1,
         7 or 8 => None || Family==21, 9 => None || Family==22, _=>false };
@@ -24,6 +26,7 @@ internal static class Book
     public static readonly string[] Positions = ["武器","头部","身体","手臂","腰部","腿部","护石","特殊装备 1","特殊装备 2","猎虫"];
     public static readonly string[] Weapons = ["大剑","片手剑","双剑","太刀","大锤","狩猎笛","长枪","铳枪","斩斧","盾斧","操虫棍","弓","重弩","轻弩"];
     public static readonly Dictionary<Key, Entry> Rows = new();
+    public static readonly HashSet<Key> Variants = new();
     public static readonly Dictionary<int,int> FromItem = new();
     public static string Jewel(int id) => id<0 ? "空" : new Key(20,id).Label;
     static Book()
@@ -35,6 +38,8 @@ internal static class Book
             Rows.Add(key,new(a[2],a[3].Select(c=>c-'0').ToArray(),int.Parse(a[4]),a[6]=="1",a[7..11],a[11]));
             if(key.Family==20) FromItem.Add(int.Parse(a[5]),key.Id);
         }
+        foreach(var group in Rows.Where(x=>x.Key.Weapon).GroupBy(x=>x.Value.Name))
+            if(group.Count()>1)foreach(var pair in group)Variants.Add(pair.Key);
     }
     public static void Require(bool ok,string reason) { if(!ok) throw new InvalidDataException(reason); }
 }
@@ -67,11 +72,14 @@ internal sealed class Hunter
 {
     public readonly Dictionary<int,Gear> GearBox = new(), Tools = new();
     public readonly Dictionary<int,int> Stock = new();
-    public readonly Layout?[] Sets = new Layout?[224];
-    public readonly bool[] Empty = new bool[224];
+    // Slot IDs travel with reordered presets. All arrays stay indexed by physical position.
+    public const int PresetCount=224;
+    public readonly int[] PresetIds=Enumerable.Range(0,PresetCount).ToArray();
+    public readonly Layout?[] Sets = new Layout?[PresetCount];
+    public readonly bool[] Empty = new bool[PresetCount];
     public Layout Current = null!;
     public int[] Layered = Layout.Blank(5);
-    public readonly bool[] HasLayered=new bool[224];
+    public readonly bool[] HasLayered=new bool[PresetCount];
     public int[] ArmorDyes=new int[8], OverlayDyes=new int[8];
     public bool StandardDyes=true;
     public int Rank=0;
@@ -79,12 +87,17 @@ internal sealed class Hunter
     public string RankText=>$"HR {Rank}    MR {(MasterRank<0?"—":MasterRank.ToString())}";
     public int FirstPresetMismatch {get;private set;}=-1;
     public int PresetMismatchCount {get;private set;}
-    public bool PresetsReadOnly=>PresetMismatchCount>0;
-    internal void NotePresetMismatch(int index){
+    public bool PresetsReadOnly {get;private set;}
+    public readonly bool[] ExcludedPresets=new bool[PresetCount];
+    internal void NotePresetMismatch(int index,bool blank){
+        ExcludedPresets[index]=true;
+        PresetsReadOnly|=!blank;
         if(PresetMismatchCount++==0)FirstPresetMismatch=index;
     }
     public string FreeSets=>PresetsReadOnly
-        ? $"组合栏编号不符（首处 {FirstPresetMismatch+1:D3}，共 {PresetMismatchCount} 处） · 只读"
+        ? $"组合栏编号重复或越界（首处 {FirstPresetMismatch+1:D3}，共 {PresetMismatchCount} 处） · 只读"
+        : PresetMismatchCount>0
+        ? $"跳过 {PresetMismatchCount} 个编号异常的空栏（首处 {FirstPresetMismatch+1:D3}） · 可用 {Empty.Count(x=>x)} 栏"
         : $"装备组合剩余 {Empty.Count(x=>x)} / {Empty.Length} 栏";
     public int UnrecognizedStock=0;
     public Gear? Find(int slot, int index) => index < 0 ? null : (slot is 7 or 8 ? Tools : GearBox).GetValueOrDefault(index);

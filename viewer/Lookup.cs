@@ -23,10 +23,10 @@ internal static class Lookup
             }
         }
     }
-    static readonly Regex Extra=new(@"^(\[(头部|腕部|腰部|身体|腿部|护石|衣装[12]|武器)\])|(?:\s+Lv\.?\s*\d+)$",RegexOptions.IgnoreCase);
+    static readonly Regex Extra=new(@"^(\[(头部|腕部|腰部|身体|腿部|护石|衣装[12]|武器|猎虫|獵蟲|Kinsect|猟虫)\])|(?:\s+Lv\.?\s*\d+)$",RegexOptions.IgnoreCase);
     public static string Normalize(string input){
         var s=Extra.Replace(input.Normalize(NormalizationForm.FormKC).Trim(),"").ToLowerInvariant()
-            .Replace("阿尔法","α").Replace("贝塔","β").Replace("伽马","γ").Replace("裝","装")
+            .Replace("阿尔法","α").Replace("贝塔","β").Replace("伽马","γ").Replace("裝","装").Replace("鎧","铠")
             .Replace("阿爾法","α").Replace("貝塔","β").Replace("伽瑪","γ")
             .Replace("‧","").Replace("击","撃").Replace("擊","撃").Replace("療癒煙筒","體力煙筒").Replace("疗愈烟筒","体力烟筒")
             .Replace("盗掠衣装","掠夺衣装").Replace("珠iii","珠3").Replace("珠ii","珠2");
@@ -52,8 +52,17 @@ internal static class Lookup
         if(i==a.Length)return true;
         return a.AsSpan(i+(a.Length==b.Length?1:0)).SequenceEqual(b.AsSpan(i+1));
     }
+    // Only an explicit rarity on the same line may narrow down identical weapon names.
+    // A trailing number or Lv. is not a rarity and can be part of the name.
+    static readonly Regex RaritySuffix=new(@"(?:\s+|[（(【\[])(?:稀有度|稀有度等级|レア度|レア|Rarity|Rare|R)\s*[:：]?\s*(1[0-2]|[1-9])\s*[）)】\]]?$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     public static (Key[] Hits,bool Exact) Find(string raw,Func<Key,bool>? filter=null){
         filter??=(_=>true);
+        var suffix=RaritySuffix.Match(raw.TrimEnd());
+        if(suffix.Success){
+            int rarity=int.Parse(suffix.Groups[1].Value);
+            var labeled=LookupExact(Normalize(raw[..suffix.Index]),filter).Where(k=>Rows[k].Rarity==rarity).Distinct().ToArray();
+            return (labeled,labeled.Length>0);
+        }
         string n=Normalize(raw);
         if(n.Length<2 || n.Length>70)return ([],false);
         var hits=LookupExact(n,filter).Distinct().ToArray();
@@ -73,18 +82,18 @@ internal static class Lookup
     public static IEnumerable<Key> Search(Func<Key,bool> filter,string query,Hunter? h){
         string n=Normalize(query.Trim());
         var (hits,_)=Find(query,filter);
-        bool Owned(Key k)=>h!=null && (k.Family==20?h.Stock.GetValueOrDefault(k.Id)>0:
-            (k.Family==21?h.Tools:h.GearBox).Values.Any(g=>g.Key==k));
+        var owned=h?.GearBox.Values.Concat(h.Tools.Values).Select(g=>g.Key).ToHashSet();
+        bool Owned(Key k)=>h!=null && (k.Family==20?h.Stock.GetValueOrDefault(k.Id)>0:owned!.Contains(k));
         var matches=Names.Where(pair=>filter(pair.Key) && (n.Length==0 || pair.Value.Any(a=>a.Contains(n))
             || pair.Key.Id.ToString()==n)).Select(pair=>pair.Key);
-        return hits.Concat(matches).Distinct().Take(400).OrderByDescending(k=>hits.Contains(k))
+        return hits.Concat(matches).Distinct().OrderByDescending(k=>hits.Contains(k))
             .ThenByDescending(Owned).ThenByDescending(k=>Rows[k].Rarity).Take(100);
     }
 }
 
 internal sealed partial class Draft
 {
-    public readonly Key[] Gear=Enumerable.Repeat(Key.Empty,9).ToArray();
+    public readonly Key[] Gear=Enumerable.Repeat(Key.Empty,10).ToArray();
     public readonly int[] Gems=Layout.Blank(27);
     public readonly bool[] Up=new bool[9];
     public readonly List<string> Messages=[];
@@ -99,6 +108,7 @@ internal sealed partial class Draft
         var notes=new List<string>();
         for(int i=0;i<Gear.Length;i++){
             if(Review.Contains(i) && !Gear[i].None)notes.Add($"{Positions[i]}    {Gear[i].Label}    请核对");
+            if(i==9)continue;
             for(int j=0;j<3;j++){
                 int index=i*3+j;
                 if(ReviewGems.Contains(index) && Gems[index]>=0)
@@ -110,14 +120,15 @@ internal sealed partial class Draft
         return string.Join("\r\n\r\n",notes);
     }
     public readonly List<(string Source,Key[] Keys)> Suggestions=[];
-    public Build Build()=>KitLink.Build.Picture([..Gear,Key.Empty],Gems,(Up[7]?1:0)|(Up[8]?2:0));
+    public Build Build()=>KitLink.Build.Picture(Gear,Gems,(Up[7]?1:0)|(Up[8]?2:0));
     public void Change(int slot,Key key,bool upgraded=false){
-        if(Gear[slot]!=key){
+        if(slot==0 && !key.Glaive){Gear[9]=Key.Empty;Review.Remove(9);}
+        if(Gear[slot]!=key && slot<9){
             Array.Fill(Gems,-1,slot*3,3);
             ReviewGems.RemoveWhere(index=>index/3==slot);
         }
         Gear[slot]=key;
-        Up[slot]=!key.None && upgraded;
+        if(slot<9)Up[slot]=!key.None && upgraded;
         Review.Remove(slot);
     }
     (Key Key,bool Uncertain)? Parse(string raw,Func<Key,bool>? filter=null,float confidence=1){
@@ -127,12 +138,23 @@ internal sealed partial class Draft
         var (hits,exact)=match;
         if(hits.Length!=0)Suggestions.Add((raw,hits));
         if(hits.Length!=1){
-            if(hits.Length>1)Messages.Add("多个名称相近，请在右侧核对「"+hits[0].Label+"」等候选。");
+            if(hits.Length>1){
+                if(exact && hits.All(k=>k.Weapon)){
+                    Review.Add(0);
+                    Messages.Add("武器同名，请点武器格核对稀有度和型号。"+string.Join(" / ",hits.Take(4).Select(k=>k.Display)));
+                }else Messages.Add("多个名称相近，请在右侧核对「"+hits[0].Label+"」等候选。");
+            }
             return null;
         }
         return (hits[0],!exact || confidence<.87f);
     }
-    static int Slot(Key k)=>k.Family switch{<=5=>k.Family+1,<=19=>0,21=>7,_=>-1};
+    static int Slot(Key k)=>k.Family switch{<=5=>k.Family+1,<=19=>0,21=>7,22=>9,_=>-1};
+    void FoundInsect(Key key,float confidence){
+        if(!Gear[0].None && !Gear[0].Glaive)return;
+        if(!Gear[9].None && Gear[9]!=key){Review.Add(9);Messages.Add("多只猎虫，请点猎虫格确认。");return;}
+        Change(9,key);
+        if(confidence<.87f)Review.Add(9);
+    }
     public void AddLines(List<Line> lines){
         string signature=string.Join("\n",lines.Select(r=>r.Area.ToString()+r.Text));
         if(signature==lastImage && signature.Length>0)return;
@@ -142,6 +164,7 @@ internal sealed partial class Draft
         var parsed=lines.Select(r=>(r,match:Lookup.Find(r.Text))).ToArray();
         if(TryCompanion(lines,parsed.Where(t=>t.match.Hits.Length==1)
             .Select(t=>(t.r,Slot(t.match.Hits[0]))).Where(t=>t.Item2 is >=0 and <=6).ToArray())){
+            foreach(var (r,match) in parsed)if(match is {Exact:true,Hits:[{Family:22} bug]})FoundInsect(bug,r.Confidence);
             lastImage=signature;lastText="";TrimLog();
             return;
         }
@@ -164,6 +187,7 @@ internal sealed partial class Draft
             int slot=Slot(k);
             if(slot==7 && !Gear[7].None && Gear[7]!=k)slot=8;
             if(slot<0)continue;
+            if(slot==9){if(match.Exact)FoundInsect(k,r.Confidence);continue;}
             if(!Gear[slot].None && Gear[slot]!=k){
                 Review.Add(slot);Messages.Add(Positions[slot]+"  ·  还发现「"+k.Label+"」，保留了原选项。");continue;
             }
@@ -231,20 +255,23 @@ internal sealed partial class Draft
         Require(input.Length<=20000,"文本过长，请只粘贴配装。");
         if(input.Length>0 && input==lastText)return;
         TrimLog();
-        string[] labels=["武器","头部","身体","腕部","腰部","腿部","护石","衣装1","衣装2"];
+        string[] labels=["武器","头部","身体","腕部","腰部","腿部","护石","衣装1","衣装2","猎虫"];
         int count=0;
         foreach(var raw in input.Replace("\r","").Split('\n')){
             var row=raw.Trim();
             if(!row.StartsWith('[') || row.IndexOf(']') is not >0)continue;
             string label=row[1..row.IndexOf(']')];
-            int slot=Array.IndexOf(labels,label);
+            int slot=label is "獵蟲" or "Kinsect" or "猟虫"?9:Array.IndexOf(labels,label);
             if(slot<0)continue;
             count++;
             string[] halves=row[(row.IndexOf(']')+1)..].Split('—',2);
             string name=halves[0].Split('<',2)[0].Trim();
+            var tag=Regex.Match(halves[0],@"<(?:稀有度|Rarity|レア度)\s*[:：]\s*(1[0-2]|[1-9])>",RegexOptions.IgnoreCase);
+            if(tag.Success)name+=" R"+tag.Groups[1].Value;
             var hit=Parse(name,k=>k.Fits(slot));
             if(hit==null){Messages.Add(label+"  ·  未唯一匹配 "+name);continue;}
             if(!Gear[slot].None && Gear[slot]!=hit.Value.Key){Review.Add(slot);Messages.Add(label+"  ·  部位冲突，请手选");continue;}
+            if(slot==9){FoundInsect(hit.Value.Key,hit.Value.Uncertain?0:1);continue;}
             Change(slot,hit.Value.Key,slot>=7 && Lookup.Up(name));
             if(hit.Value.Uncertain)Review.Add(slot);
             Array.Fill(Gems,-1,slot*3,3);

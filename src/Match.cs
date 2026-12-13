@@ -9,7 +9,7 @@ internal sealed record Plan(Build Target, Layout Selected, List<Issue> Issues, i
     public int Existing {get;init;}=-1;
     public string Name => $"KitLink-{Destination+1:D3}";
     public IEnumerable<Key> Missing => Issues.Where(i=>i.Missing!=null).Select(i=>i.Missing!.Value).Distinct();
-    public const string ReferenceNote="截图／文本参考码。未指定部位沿用现用装备与珠子，指定部位按所列孔位重新配珠。武器客制、觉醒、弩枪零件和猎虫以本地为准。";
+    public const string ReferenceNote="截图／文本参考码。未指定部位沿用现用装备与珠子，指定部位按所列孔位重新配珠。客制、觉醒、弩枪零件和猎虫属性沿用本地。";
     public IEnumerable<string> Lines(Hunter h){
         if(Target.Reference)yield return "! "+ReferenceNote;
         for(int i=0;i<10;i++){
@@ -19,7 +19,7 @@ internal sealed record Plan(Build Target, Layout Selected, List<Issue> Issues, i
             var title=key.Label;
             if(Target.Unspecified(i)) title="未指定";
             if(i==0 && !key.None)title=Weapons[key.Family-6]+" · "+title;
-            if(i==9 && !key.None) title+="  "+Element(Target.InsectElement);
+            if(i==9 && !key.None) title+=Target.Reference?"  属性沿用本地":"  "+Element(Target.InsectElement);
             if(i is 7 or 8 && ((Target.ToolUp>>(i-7))&1)!=0)title+="·改";
             string assigned=mine==null ? (key.None?"":"  →  留空") :
                 mine.Key!=key ? $"  →  保留{mine.Key.Label}" :
@@ -80,12 +80,13 @@ internal static class Match
         Gear? weapon=null,insect=null;
         var best=new Gear?[9];
         (bool BadLink,int Distance,bool OtherParts,bool Unequipped,int Index) bestScore=default;
+        bool implicitInsect=b.Reference && b.Keys[9].None;
         int copies=0;
         foreach(var g in h.GearBox.Values){
-            if(g.Key==b.Keys[0]){
+            if(g.Key==b.Keys[0] && !b.Keys[0].QuestOnly){
                 copies++;
-                var link=b.Reference && g.Key.Glaive?h.Find(9,g.Parts[0]):null;
-                var score=(b.Reference && g.Key.Glaive && link?.Key.Family!=22,Distance(g,b),
+                var link=implicitInsect && g.Key.Glaive?h.Find(9,g.Parts[0]):null;
+                var score=(implicitInsect && g.Key.Glaive && link?.Key.Family!=22,Distance(g,b),
                     !b.Reference && g.Key.Gun && !g.Parts.AsSpan().SequenceEqual(b.Mods),g.Index!=h.Current.Indices[0],g.Index);
                 if(weapon==null || score.CompareTo(bestScore)<0){weapon=g;bestScore=score;}
             }else if(g.Key.Family is >=0 and <=5){
@@ -94,14 +95,19 @@ internal static class Match
                 var old=best[pos];
                 if(old==null || (pos<=5?-g.Level:0,g.Index!=h.Current.Indices[pos],g.Index)
                     .CompareTo((pos<=5?-old.Level:0,old.Index!=h.Current.Indices[pos],old.Index))<0)best[pos]=g;
-            }else if(!b.Reference && g.Key.Family==22 && g.Key==b.Keys[9] && g.Parts[0]==b.InsectElement &&
+            }else if(g.Key.Family==22 && g.Key==b.Keys[9] && (b.Reference || g.Parts[0]==b.InsectElement) &&
                 (insect==null || g.Index<insect.Index))insect=g;
         }
-        if(b.Reference && weapon?.Key.Glaive==true && h.Find(9,weapon.Parts[0]) is {Key.Family:22} linked)insect=linked;
+        if(b.Reference && weapon?.Key.Glaive==true && h.Find(9,weapon.Parts[0]) is {Key.Family:22} linked &&
+            (implicitInsect || linked.Key==b.Keys[9]))insect=linked;
         for(int i=7;i<=8;i++)if(!b.Keys[i].None && h.Tools.TryGetValue(b.Keys[i].Id,out var tool) && tool.Key==b.Keys[i])best[i]=tool;
         bool keep=weapon==null || b.Keys[0].Glaive && insect==null;
-        if(weapon==null && !b.Unspecified(0)) Warn(0,"缺少目标武器。游戏要求配备武器，保留现用武器和它的珠子。",b.Keys[0]);
-        if(b.Keys[0].Glaive && insect==null && (!b.Reference || weapon!=null)) Warn(9,b.Reference?"目标棍未关联有效猎虫，保留现用武器组合。":"缺少相同型号和属性的猎虫，保留现用武器组合。",b.Reference?null:b.Keys[9]);
+        if(b.Keys[0].QuestOnly) Warn(0,"电影联动任务预设武器，保留现用武器和珠子。",b.Keys[0]);
+        else if(weapon==null && !b.Unspecified(0)) Warn(0,"缺少目标武器。游戏要求配备武器，保留现用武器和它的珠子。",b.Keys[0]);
+        if(b.Keys[0].Glaive && insect==null && (!implicitInsect || weapon!=null)){
+            string detail=implicitInsect?"目标棍未关联有效猎虫":b.Reference?"缺少指定型号的猎虫":"缺少相同型号和属性的猎虫";
+            Warn(9,detail+"，保留现用武器组合。",implicitInsect?null:b.Keys[9]);
+        }
         if(keep){
             indices[0]=h.Current.Indices[0]; indices[9]=h.Current.Indices[9];
             parts=[..h.Current.Parts];

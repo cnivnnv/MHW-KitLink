@@ -31,7 +31,7 @@ static class Frame
         }
         for(int i=0;i<224;i++){
             var p=0x10CBE8+i*688;
-            I(p+8,i);
+            I(p+8,h.PresetIds[i]);
             bytes.AsSpan(p+624,24).Fill(0xff);
             bytes.AsSpan(p+268,41*4).Fill(0xff);
             if(h.Sets[i] is not {} set)continue;

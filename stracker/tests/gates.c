@@ -57,8 +57,30 @@ int test_entry(void){
     p.gems[0]=404;CHECK(!valid_plan(&p,user));p.gems[0]=-1;
     p.parts[0]=16;put(wp,32,12);CHECK(!valid_plan(&p,user));p.parts[0]=-1;put(wp,32,3);
     put(s+223*STRIDE,8,3);memcpy(before,user,sizeof user);
-    CHECK(!stage(&tx,&g,user,5000) && !tx.valid && !valid_plan(&p,user));
-    CHECK(!memcmp(user,before,sizeof user));put(s+223*STRIDE,8,223);
+    CHECK(stage(&tx,&g,user,5000) && valid_plan(&p,user));
+    p.destination=3;CHECK(!valid_plan(&p,user));p.destination=223;CHECK(!valid_plan(&p,user));
+    p.destination=0;CHECK(apply(&tx,&g,user,5001,&p,still));
+    CHECK(!memcmp(s+STRIDE,before+SETS+STRIDE,END-SETS-STRIDE));
+    memcpy(user,before,sizeof user);s[3*STRIDE+12]=1;
+    CHECK(!stage(&tx,&g,user,5000) && !valid_plan(&p,user));s[3*STRIDE+12]=0;
+    put(s+223*STRIDE,8,223);
+    for(int id=-1;id<=SLOTS;id+=SLOTS+1){
+        put(s,8,id);CHECK(stage(&tx,&g,user,5000) && !valid_plan(&p,user));
+        p.destination=1;CHECK(valid_plan(&p,user));p.destination=0;
+        put(s,JEWELS,0);CHECK(!stage(&tx,&g,user,5000) && !valid_plan(&p,user));put(s,JEWELS,-1);
+    }
+    // A permutation is safe. Never use the stored ID as a physical address.
+    put(s,8,223);put(s+223*STRIDE,8,0);
+    memcpy(before,user,sizeof user);
+    CHECK(stage(&tx,&g,user,5000) && valid_plan(&p,user));
+    CHECK(apply(&tx,&g,user,5001,&p,still));
+    CHECK(get(s,8)==223 && get(s,ITEMS)==4 && !memcmp(s+12,"KitLink-001",11));
+    CHECK(!memcmp(s+STRIDE,before+SETS+STRIDE,END-SETS-STRIDE));
+    memcpy(user,before,sizeof user);
+    CHECK(stage(&tx,&g,user,5000));
+    put(s,8,0);put(s+223*STRIDE,8,223);
+    memcpy(before,user,sizeof user);
+    CHECK(!apply(&tx,&g,user,5001,&p,still) && !memcmp(user,before,sizeof user));
     CHECK(stage(&tx,&g,user,5000));
     memcpy(before,user,sizeof user);
     put(user,0xa8,4);

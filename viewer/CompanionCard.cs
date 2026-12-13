@@ -74,7 +74,9 @@ internal sealed partial class Draft
             }
             var first=choices[0];
             if(choices.Where(c=>c.Match.Exact==first.Match.Exact).SelectMany(c=>c.Match.Hits).Distinct().Count()!=1){
-                Messages.Add(Positions[slot]+"  ·  名称不唯一，请手选。");continue;
+                var candidates=choices.Where(c=>c.Match.Exact==first.Match.Exact).SelectMany(c=>c.Match.Hits).Distinct().ToArray();
+                Suggestions.Add((first.Line.Text,candidates));Review.Add(slot);
+                Messages.Add(Positions[slot]+"  ·  名称不唯一，请点选对应格子核对稀有度和型号。");continue;
             }
             var selected=Parsed(first.Line.Text,first.Match,first.Line.Confidence);
             if(selected==null)continue;

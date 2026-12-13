@@ -37,5 +37,16 @@
       "weapons.json": "31c7be48a5b8f91d3de698b48e3c4a838293bf26ebb1d56fc0c4631723e5a5aa",
       "materials.json": "0cb25b9fe560509c3969de350715aa0b2e9db5a151eada89db169c2a706febe0"
     }
+  },
+  {
+    "repository": "Synthlight/MHW-Editor",
+    "revision": "3c7b46c310d16bc505ab7c6262860e20c2b9ce00",
+    "folder": "Assets/InsectData",
+    "files": {
+      "chS_insectData.json": "2f958e2b26e5a9c53b837b283a547a3b1b40ad814c5406393553bd75b155601f",
+      "chT_insectData.json": "41d7682f79cf78ce1ade12b6e4e9d264f5f9dcdca93974f5a03560ac1dbd5056",
+      "eng_insectData.json": "ba13f9031c67d7561ed20e1b4e65ea5ddb63a4625fb2908c5b345abfee578392",
+      "jpn_insectData.json": "224645bd8f8381312c2dc0673a05856c94caeb40df5441d81d496e2a0783603d"
+    }
   }
 ]

@@ -133,7 +133,8 @@ internal sealed class Bridge : IDisposable
 #endif
             Require(expected.Ready && snap.Slot==expected.Slot && snap.Hunter.MasterRank==expected.Mr && CorrectFile() &&
                 expected.Matches(Ask(1)),"角色或据点状态已变化，请重新读取。");
-            var fresh=Snapshot.Load(snap.Path,snap.Slot);
+            var fresh=Snapshot.Load(snap.Path,snap.Slot,preview:true);
+            Require(!fresh.Hunter.PresetsReadOnly,"存在无法确认的组合，已停止登记。");
             Require(fresh.Digest==snap.Digest,"存档已更改。请先重新读取并预览。");
             var p=Match.Resolve(fresh.Hunter,Build.Decode(plan.Target.Encode()));
             Require(p.Available>0 && p.Existing<0 && p.Destination>=0 && p.Destination==plan.Destination &&

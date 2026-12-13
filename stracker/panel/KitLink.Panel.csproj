@@ -3,7 +3,7 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType><UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NuGetAudit>false</NuGetAudit>
-    <LangVersion>latest</LangVersion><Version>0.4.0-beta5</Version>
+    <LangVersion>latest</LangVersion><Version>0.4.0-beta6</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier><SelfContained>true</SelfContained>
     <RuntimeFrameworkVersion>8.0.34</RuntimeFrameworkVersion>
     <SatelliteResourceLanguages>zh-Hans;zh-Hant;ja</SatelliteResourceLanguages>

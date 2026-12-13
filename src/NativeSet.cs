@@ -46,9 +46,18 @@ internal static class NativeSet
             if(g.Key.Gun || g.Key.Glaive || cat==4) ok &= Equal(row,0x3C,g.Parts);
             if(!ok)throw new InvalidDataException($"装备箱与存档不一致（格 {g.Index+1}），请先保存并重新读取。");
         }
-        for(int i=0;i<224;i++){
+        Span<byte> uses=stackalloc byte[Hunter.PresetCount];
+        uses.Clear();
+        foreach(int id in h.PresetIds)if((uint)id<Hunter.PresetCount)uses[id]++;
+        for(int i=0;i<Hunter.PresetCount;i++){
             var row=user.Slice(First+Stride*i,Stride);
-            Require(Read(row,8)==i,"装备组合布局不兼容，拒绝写入。");
+            int id=Read(row,8);
+            Require(id==h.PresetIds[i],"游戏与存档的组合栏编号或顺序不一致。请保存后重新读取。");
+            if((uint)id>=Hunter.PresetCount || uses[id]!=1){
+                Require(h.ExcludedPresets[i] && !h.Empty[i] && h.Sets[i]==null && plan.Destination!=i && Empty(row),
+                    "无法确认编号异常的组合栏为空，已停止登记。");
+                continue;
+            }
             if(h.Sets[i] is {} saved) Require(SameSet(row,saved),$"第 {i+1} 套组合有变更，请先保存并重新读取。");
             if(h.Empty[i] && !Empty(row)) throw new InvalidDataException($"第 {i+1} 栏已被占用，请先保存并重新读取。");
         }

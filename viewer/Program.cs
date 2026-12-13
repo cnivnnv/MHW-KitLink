@@ -335,9 +335,10 @@ internal sealed partial class Desk:Form
         source.SelectedIndex=0;changing=false;
         string origin=s.Digest.Length==0?"演示数据":(file.Length==0?"Steam 存档 ":"手选文件 ")+Path.GetPathRoot(Path.GetFullPath(s.Path));
         string stamp=s.Digest.Length==0?"":$"    /    {File.GetLastWriteTime(s.Path):yyyy-MM-dd HH:mm}";
-        info.ForeColor=h.PresetsReadOnly?Alert:Dim;
+        info.ForeColor=h.PresetMismatchCount>0?Alert:Dim;
         info.Text=h.PresetsReadOnly
             ? $"角色 {s.Slot+1}    {h.RankText}    /    {h.FreeSets}    ·    可导出和预览，暂停登记"
+            : h.PresetMismatchCount>0?$"角色 {s.Slot+1}    {h.RankText}    /    {h.FreeSets}"
             : $"{origin}     {h.RankText}    /    {h.GearBox.Count} 件装备    /    {h.FreeSets}"+stamp;
         if(string.IsNullOrWhiteSpace(input))ShowOwn();else SetCode(input);
     }
@@ -389,11 +390,12 @@ internal sealed partial class Desk:Form
                 var key=b.Keys[i];
                 var g=h.Find(i,plan.Selected.Indices[i]);
                 if(i==9 && key.None && g==null) continue;
-                string name=key.Label;
+                string name=key.Display;
                 if(b.Unspecified(i))name=g?.Key.Label??"—";
                 if(i==0 && key.Weapon)name=Weapons[key.Family-6]+" · "+name;
                 if(i is 7 or 8 && (b.ToolUp&(1<<(i-7)))!=0)name+="·改";
                 string status=g==null?(key.None?"—":"缺少，留空"):g.Key!=key?"保留现用":i is >=1 and <=5?$"已拥有    Lv.{g.Level+1}":"已拥有";
+                if(i==0 && key.QuestOnly && !own)status="任务预设";
                 if(own && g!=null)status=(Connected && SelectedPreset<0?"已穿戴":"已保存")+(i is >=1 and <=5?$"  Lv.{g.Level+1}":"");
                 Cell(Positions[i],12,106,Dim);
                 Cell(name,122,257,Main);
@@ -401,7 +403,7 @@ internal sealed partial class Desk:Form
                 Cell(status,823,132,plan.Issues.Any(it=>it.Position==i)?Alert:Tint);
                 y+=37;
                 if(i==0 && key.Gun){Cell("弩枪零件    "+string.Join(" / ",(b.Reference?plan.Selected.Parts:b.Mods).Select(x=>x<0?"空":"#"+x)),122,815,Dim);y+=37;}
-                if(i==9 && !key.None){Cell("猎虫属性    "+(b.InsectElement switch{1=>"火",2=>"水",3=>"冰",4=>"雷",5=>"龙",_=>"无属性"}),122,815,Dim);y+=37;}
+                if(i==9 && !key.None){Cell("猎虫属性    "+(b.Reference?"沿用本地":b.InsectElement switch{1=>"火",2=>"水",3=>"冰",4=>"雷",5=>"龙",_=>"无属性"}),122,815,Dim);y+=37;}
                 foreach(var it in plan.Issues.Where(it=>it.Position==i)){Cell("·  "+it.Detail,122,815,Alert,14);y+=33;}
             }
             if(!b.Reference && Tuning.Describe(b) is {Length:>0} detail){Cell(detail,12,942,Tint,14);y+=36;}

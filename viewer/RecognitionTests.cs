@@ -14,11 +14,58 @@ internal static class RecognitionTests
             Log("Paths, inventory, corrupt codes, backups and concurrent writes PASS");
 #if STRACKER_TEST
             Desk.TestPresetNumbers();
+            Book.Require(Book.Rows.Count==6186 && Book.Rows.Keys.Count(k=>k.Family==22)==105 &&
+                Book.Rows.Keys.Count(k=>k.Weapon)==3695 && Book.Rows.Values.All(e=>e.Name!="Unavailable"),"catalog coverage");
+            foreach(var (key,row) in Book.Rows){
+                foreach(string alias in row.Aliases){
+                    var result=Lookup.Find(alias);
+                    Book.Require(result.Exact && result.Hits.Contains(key),"localized lookup "+key.Label);
+                }
+                if(key.Family<20)Book.Require(row.Route.Length>0 && !Guide.Describe(key).Contains("未核实配方"),"missing route "+key.Label);
+            }
+            Book.Require(new Key(5,199).Label=="耐瘴护石3" && new Key(5,201).Label=="威吓护石2" &&
+                new Key(22,192).Label=="龙魂虫·极" && new Key(22,74).Label.Contains("红枫虫"),"confirmed save IDs");
+            Book.Require(Guide.Describe(new Key(0,520)).Contains("管家") && Guide.Describe(new Key(1,164)).Contains("特典") &&
+                Guide.Describe(new Key(5,368)).Contains("铁明") && Guide.Describe(new Key(0,463)).Contains("斗技大会"),"special rewards");
+            var named=new Draft();
+            named.AddText("[武器] 真·黑龙棍\n[猎虫] Foliacath III Medis\n[身体] 精英·阿尔忒弥斯铠甲α\n[护石] Miasma Charm III");
+            var check=Build.Decode(named.Build().Encode());
+            Book.Require(check.Keys[9]==new Key(22,74) && check.Keys[2]==new Key(1,725) && check.Keys[6]==new Key(5,199) &&
+                check.InsectElement==-1 && check.Reference,"kinsect reference");
+            named.Change(0,new Key(9,241));
+            Book.Require(named.Build().Keys[9].None,"stale kinsect after weapon change");
+            var imageDraft=new Draft();
+            imageDraft.AddLines([new(new Rectangle(4,6,150,22),"真·黑龙棍",1),
+                new(new Rectangle(4,54,150,22),"龙魂虫·极",1)]);
+            Book.Require(imageDraft.Build().Keys[9]==new Key(22,192) && imageDraft.Gems.Length==27,"insect OCR slot");
+            var equalNames=Lookup.Find("金色的大剑·水");
+            Book.Require(equalNames.Hits.Length==2 && Lookup.Find("金色的大剑·水 稀有度 10").Hits.SequenceEqual([new Key(6,262)]) &&
+                Lookup.Find("Gold Water Fellsword R6").Hits.SequenceEqual([new Key(6,100)]) &&
+                Lookup.Find("金色的大剑·水 R12").Hits.Length==0 && Lookup.Find("赤龙闪光刃·火 R12").Hits.Length==2,"rarity filtering");
+            var maybe=new Draft();
+            maybe.AddText("[武器] 金色的大剑·水");
+            Book.Require(maybe.Gear[0].None && maybe.Suggestions.Any(s=>s.Keys.Length==2),"no name-only guesses");
+            Log("6186 catalog rows / all four languages / kinsect / ambiguous weapon PASS");
             Log("Preset ID mismatch, inventory, export, read-only guard and recovery on reload PASS");
 #endif
             CompanionCardTests.Run();
             Log("MHW companion cards PASS");
             using var engine=new Recognition();
+            using(var sample=new Bitmap(850,340)){
+                using(var g=Graphics.FromImage(sample)){
+                    g.Clear(Color.FromArgb(30,40,47));
+                    g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                    using var f=new Font("Microsoft YaHei",30,FontStyle.Regular,GraphicsUnit.Pixel);
+                    string[] lines=["真·黑龙棍","精英·阿尔忒弥斯头饰α","耐瘴护石3","龙魂虫·极"];
+                    for(int i=0;i<lines.Length;i++)g.DrawString(lines[i],f,Brushes.White,32,22+i*77);
+                }
+                var found=engine.Scan(sample);
+                var photographed=new Draft();photographed.AddLines(found);
+                Log("Equipment OCR: "+string.Join(" / ",found.Select(l=>l.Text)));
+                Book.Require(photographed.Gear[0]==new Key(16,244) && photographed.Gear[9]==new Key(22,192)
+                    && photographed.Gear[6]==new Key(5,199) && photographed.Gear[1]==new Key(0,725),"new equipment OCR");
+                Log("Artemis, charm and kinsect rendered OCR PASS");
+            }
             foreach(var (tag,font,gear,gem) in new[]{
                 ("chs","Microsoft YaHei","精英·雪崩头盔伽马","攻击珠【1】"),
                 ("cht","Microsoft YaHei","精英‧雪崩頭盔 γ","攻擊珠【１】"),

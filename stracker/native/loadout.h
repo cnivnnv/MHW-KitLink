@@ -77,18 +77,41 @@ static int observe(struct gate *g,struct world w,uint64_t now){
     g->ready=allowed(w) && now>=g->since && now-g->since>=1200;
     return g->ready;
 }
+static int blank_slot(const unsigned char *s){
+    if(get(s,DYES) || get(s,DYES+4) || get(s,LAYER_DYES) || get(s,LAYER_DYES+4))return 0;
+    for(int j=0;j<5;j++)if(get(s,LAYERS+j*4)!=-1)return 0;
+    for(int j=ITEMS;j<MODS+20;j+=4)if(get(s,j)!=-1)return 0;
+    return !s[12];
+}
+// Storage order and ID are independent. Exclude every copy of a repeated ID.
+// Only unused rows may have invalid IDs, and they are never write targets.
+static __attribute__((noinline)) int safe_presets(const unsigned char *user,int destination){
+    unsigned char count[SLOTS]={0};
+    for(int i=0;i<SLOTS;i++){
+        unsigned id=(unsigned)get(user+SETS+i*STRIDE,8);
+        if(id<SLOTS)count[id]++;
+    }
+    for(int i=0;i<SLOTS;i++){
+        const unsigned char *row=user+SETS+i*STRIDE;
+        unsigned id=(unsigned)get(row,8);
+        if(id<SLOTS && count[id]==1)continue;
+        if(i==destination || !blank_slot(row))return 0;
+        for(int j=13;j<ITEMS;j++)if(row[j])return 0;
+    }
+    return 1;
+}
 static int stage(struct ticket *t,const struct gate *g,const unsigned char *user,uint64_t now){
     t->valid=0;
     if(!g->ready || !allowed(g->last) || (uintptr_t)user!=g->last.data)return 0;
-    for(int i=0;i<SLOTS;i++)if(get(user+SETS+i*STRIDE,8)!=i)return 0;
     memcpy(t->snapshot+WORN,user+WORN,36);
     memcpy(t->snapshot+TOOLS,user+TOOLS,TOOL_COUNT*ROW);
     memcpy(t->snapshot+BOX,user+BOX,GEAR*ROW);
     memcpy(t->snapshot+SETS,user+SETS,SLOTS*STRIDE);
+    if(!safe_presets(t->snapshot,-1))return 0;
     t->at=now;t->epoch=g->epoch;t->valid=1;return 1;
 }
 static int valid_plan(const struct plan *p,const unsigned char *user){
-    if((unsigned)p->destination>=SLOTS || p->eq[0]<0)return 0;
+    if((unsigned)p->destination>=SLOTS || p->eq[0]<0 || !safe_presets(user,p->destination))return 0;
     for(int i=0;i<9;i++){
         int n=p->eq[i];
         if(n < -1 || n >= (i<7?GEAR:TOOL_COUNT))return 0;
@@ -122,14 +145,9 @@ static int valid_plan(const struct plan *p,const unsigned char *user){
         get(user+BOX+p->parts[0]*ROW,8)!=p->parts[0]))return 0;
     for(int i=0;i<SLOTS;i++){
         const unsigned char *s=user+SETS+STRIDE*i;
-        if(get(s,8)!=i)return 0;
         if(!memcmp(s+ITEMS,p->eq,sizeof p->eq) && !memcmp(s+JEWELS,p->gems,sizeof p->gems)
             && !memcmp(s+MODS,p->parts,sizeof p->parts))return 0;
-        if(i==p->destination){
-            if(s[12] || get(s,DYES) || get(s,DYES+4) || get(s,LAYER_DYES) || get(s,LAYER_DYES+4))return 0;
-            for(int j=0;j<5;j++)if(get(s,LAYERS+j*4)!=-1)return 0;
-            for(int j=ITEMS;j<MODS+20;j+=4)if(get(s,j)!=-1)return 0;
-        }
+        if(i==p->destination && !blank_slot(s))return 0;
     }
     return 1;
 }

@@ -30,7 +30,7 @@ $compiler = Join-Path $env:DOTNET_ROOT "sdk\$sdk\Roslyn\bincore\csc.dll"
 if (!(Test-Path -LiteralPath $compiler)) { throw 'Install the x64 .NET SDK and check PATH.' }
 Invoke-KitVerification python -X utf8 tools\fetch_catalog.py
 Invoke-KitVerification python -X utf8 tools\catalog.py
-if ((Get-FileHash src\Catalog.tsv).Hash -ne '0b430722bf5a6b8c59110c166abd832ff2c282b7c94c2dac8dd319f637baabd4') {
+if ((Get-FileHash src\Catalog.tsv).Hash -ne '9c6d87d8b0292fada4bd23ddcab0b759cdf59d9ed6fbf965b54c4620b43b3fc5') {
     throw 'Unexpected catalog content'
 }
 & "$PWD\tools\Fetch-Ocr.ps1"

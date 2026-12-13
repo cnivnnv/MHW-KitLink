@@ -5,7 +5,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from manifest import approved, check, root, work
 
-VERSION = "0.4.0-beta5"
+VERSION = "0.4.0-beta6"
 PANEL = "KitLink/Stracker/"
 PLUGIN = "plugins/KitLink.Stracker.dll"
 VENDOR = root / "src" / "vendor"

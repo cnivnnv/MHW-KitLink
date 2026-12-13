@@ -13,6 +13,13 @@
 - 装备编号、名称、基础孔位等对照来自 [MHWMasterDataUtils](https://github.com/TanukiSharp/MHWMasterDataUtils)、[MHBuilder](https://github.com/kaitorque/MHBuilder) 和 [MHWorldData](https://github.com/gatheringhallstudios/MHWorldData)。衣装编号及孔位另与 [HunterPie](https://github.com/HunterPie/HunterPie-legacy/blob/master/HunterPie/Languages/en-us.xml)、[衣装资料](https://www.bilibili.com/read/cv9271141/) 和本地样本核对。
 - 游戏及其名称归 CAPCOM 所有。KitLink 为非官方插件，没有封装游戏图片、模型或他人的 MOD 文件。
 
+## 装备补充资料
+
+- 猎虫四种语言的名称以及联动装备、护石名称对照见 [MHW-Editor 的资料表](https://github.com/Synthlight/MHW-Editor/tree/3c7b46c310d16bc505ab7c6262860e20c2b9ce00/Assets)。装备身份与猎虫编号另查 [MHWISaveEditor 的装备索引](https://github.com/EnderHDMC/MHWISaveEditor/blob/31ed4505fe18d92dd17a2c7c4152aa7093a8d8ac/data/EquipmentDB.cpp#L411-L444) 和 [Kiranico 猎虫表](https://mhworld.kiranico.com/zh/kinsects)。没有附带编辑器、游戏资源包或存档。
+- 电影联动参见 [Steam 活动公告](https://store.steampowered.com/news/posts/?appids=582010&enddate=1633014206&feed=steam_community_announcements)、[阿尔忒弥斯防具](https://mhworld.kiranico.com/en/armorseries/5bZq5/artemis-a)与[任务预设装备攻略](https://gamewith.jp/mhw/241550)。
+- [Steam 更新公告](https://store.steampowered.com/oldnews/?appgroupname=MONSTER+HUNTER%3A+WORLD&appids=582010&enddate=1577865600&feed=steam_community_announcements)说明了守护者与防卫队的区别。原型系列和顺风护石参见 [PC 版特典清单](https://www.pcgamingwiki.com/wiki/Mhw)。
+- 斗技大会奖励参考[收集指南](https://steamcommunity.com/sharedfiles/filedetails/?id=1500251823)、[大师任务奖励表](https://shammilan.com/mhw-event.html)和[佯动耳饰](https://monsterhunter.fandom.com/wiki/Showman_Earrings_%CE%B1%2B_%28MHWI%29)。四个任务护石参见[月辰小屋管家委托](https://www.9game.cn/news/3991523.html)。
+
 ## 截图识别与配装资料
 
 - 识别模型为 [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) 的 PP-OCRv5 mobile，使用 [RapidOCR 模型表](https://github.com/RapidAI/RapidOCR/blob/main/python/rapidocr/default_models.yaml)指向的 v3.10.0 ONNX 权重。模型各自的 SHA-256 固定在构建脚本和推理入口。推理使用 [ONNX Runtime](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.22.1) CPU 版本。配套许可在 ocr 和许可目录内。

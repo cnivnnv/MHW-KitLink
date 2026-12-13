@@ -113,24 +113,30 @@ internal static class Save
             foreach(int j in g.Jewels) h.Add(j);
         }
         h.Current=h.FromCurrent(Ints(a,Current,10));
-        // Read the inventory independently. A stored ID is never a byte offset or write target.
-        // Registration and restore callers keep strict mode. In preview, quarantine both sides
-        // of a duplicate and never advertise a writable slot in a disputed table.
+        // A reorder can move a preset together with its ID. Validate a permutation,
+        // never use IDs as addresses, and quarantine every copy of a duplicate ID.
         const int stride=676;
         int count=h.Sets.Length;
         Require(a.Length>=Sets+stride*count,"装备组合数据不完整。");
-        Span<byte> disputed=stackalloc byte[count];
-        disputed.Clear();
+        Span<byte> uses=stackalloc byte[Hunter.PresetCount];
+        uses.Clear();
         for(int i=0;i<count;i++){
-            int id=I(a,Sets+stride*i);
-            if(id==i)continue;
-            Require(preview,$"装备组合第 {i+1:D3} 栏编号不符，已停止操作。");
-            h.NotePresetMismatch(i);
-            disputed[i]=1;
-            if((uint)id<(uint)count)disputed[id]=1;
+            int id=h.PresetIds[i]=I(a,Sets+stride*i);
+            if((uint)id<(uint)count)uses[id]++;
         }
         for(int i=0;i<count;i++){
-            if(disputed[i]!=0)continue;
+            int id=h.PresetIds[i];
+            if((uint)id<(uint)count && uses[id]==1)continue;
+            Require(preview,$"装备组合第 {i+1:D3} 栏编号重复或越界，已停止操作。");
+            int p=Sets+stride*i;
+            bool blank=a.Slice(p+4,256).IndexOfAnyExcept((byte)0)<0 &&
+                a.Slice(p+260,164).IndexOfAnyExcept((byte)255)<0 &&
+                I(a,p+584)==0 && I(a,p+588)==0 && a.Slice(p+616,20).IndexOfAnyExcept((byte)255)<0 &&
+                I(a,p+640)==0 && I(a,p+644)==0;
+            h.NotePresetMismatch(i,blank);
+        }
+        for(int i=0;i<count;i++){
+            if(h.ExcludedPresets[i])continue;
             int p=Sets+stride*i;
             int[] ids=Ints(a,p+260,9), deco=Ints(a,p+296,27), parts=Ints(a,p+404,5);
             h.HasLayered[i]=a.Slice(p+616,20).IndexOfAnyExcept((byte)255)>=0 || I(a,p+640)!=0 || I(a,p+644)!=0;

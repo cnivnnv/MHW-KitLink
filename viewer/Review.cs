@@ -19,7 +19,8 @@ internal sealed class SelectName:Board
             foreach(var k in choices){
                 var e=Rows[k];
                 string rarity=e.Rarity>0?"R"+e.Rarity:"";
-                string status=h==null?"":k.Family==20?$"×{h.Stock.GetValueOrDefault(k.Id)}":have!.Contains(k)?"已有":"缺少";
+                if(k.Weapon)rarity+="   "+Weapons[k.Family-6]+"   孔 "+string.Join("/",e.Sockets.Select(v=>v==0?"–":v.ToString()));
+                string status=k.QuestOnly?"任务预设":h==null?"":k.Family==20?$"×{h.Stock.GetValueOrDefault(k.Id)}":have!.Contains(k)?"已有":"缺少";
                 list.Items.Add($"{(suggestions.Contains(k)?"◆":"　")} {status}   {k.Label}   {rarity}   {e.Aliases[2]}    #{k.Family}/{k.Id}");
             }
             if(list.Items.Count>0)list.SelectedIndex=0;
@@ -43,7 +44,7 @@ internal sealed class Review:Board
     readonly PictureBox picture=new(){BackColor=Color.FromArgb(11,16,17),SizeMode=PictureBoxSizeMode.Zoom};
     readonly TextBox facts=new(){ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,BackColor=PanelColor,ForeColor=Pale,BorderStyle=BorderStyle.None};
     readonly Label state;
-    readonly Button[,] cells=new Button[9,4];
+    readonly Button[,] cells=new Button[10,4];
     readonly CheckBox[] upgrade=new CheckBox[2];
     readonly CheckBox consent=new(){Text="已核对高亮候选、部位及珠子。指定部位的空孔将清空。",ForeColor=Gold};
     readonly ToolTip tips=new();
@@ -94,7 +95,9 @@ internal sealed class Review:Board
             }
         }
         state=L("",512,531,648,41,Mint);
-        L("参考码不包含武器客制、觉醒、弩枪零件或猎虫配置，这些沿用本地。",512,579,646,37,Dim,14);
+        L("猎虫",512,574,77,38,Dim);
+        cells[9,0]=B("",591,574,225,()=>Choose(9,0),false,38);
+        L("仅操虫棍可选。属性沿用本地。",827,574,328,38,Dim,14);
         Add(consent,512,616,637,35);
         consent.CheckedChanged+=(_,_)=>UpdateActions();
         copy=B("生成并复制参考码",512,669,270,()=>Finish(true),false,43);
@@ -148,7 +151,7 @@ internal sealed class Review:Board
         changing=true;consent.Checked=false;
         for(int i=0;i<9;i++){
             var k=draft.Gear[i];var b=cells[i,0];
-            b.Text=k.None?"＋  未指定":k.Label;b.ForeColor=draft.Review.Contains(i)?Alert:k.None?Dim:Pale;
+            b.Text=k.None?(draft.Review.Contains(i)?"＋  请选择型号":"＋  未指定"):k.Display;b.ForeColor=draft.Review.Contains(i)?Alert:k.None?Dim:Pale;
             tips.SetToolTip(b,k.None?"选择装备":Rows[k].Aliases[2]+"   #"+k.Id+"\n"+Guide.Describe(k));
             if(i>=7){upgrade[i-7].Enabled=!k.None;upgrade[i-7].Checked=draft.Up[i];}
             for(int j=0;j<3;j++){
@@ -159,8 +162,16 @@ internal sealed class Review:Board
                 cell.ForeColor=draft.ReviewGems.Contains(i*3+j)?Alert:z>=0?Pale:Dim;tips.SetToolTip(cell,z>=0?Jewel(z):cell.Text);
             }
         }
+        var bug=draft.Gear[9];
+        var insect=cells[9,0];
+        insect.Enabled=draft.Gear[0].Glaive || !bug.None;
+        insect.Text=!bug.None?bug.Label:insect.Enabled?"＋  沿用本地猎虫":"—";
+        insect.ForeColor=draft.Review.Contains(9)?Alert:bug.None?Dim:Pale;
+        tips.SetToolTip(insect,bug.None?"选择操虫棍后可指定猎虫型号":Guide.Describe(bug));
         facts.Text=draft.Notes();
-        state.Text=$"已选 {draft.Gear.Count(k=>!k.None)} 件   /   {draft.Gems.Count(z=>z>=0)} 颗珠子    ·    已选部位将按上表重新配珠";
+        state.Text=!bug.None && !draft.Gear[0].Glaive?"已识别猎虫，请先指定操虫棍或清空猎虫格。":
+            draft.Gear[0].QuestOnly?"任务预设武器只供识别，登记时保留现用武器。":
+            $"已选 {draft.Gear.Count(k=>!k.None)} 件   /   {draft.Gems.Count(z=>z>=0)} 颗珠子    ·    已选部位将按上表重新配珠";
         state.ForeColor=draft.Review.Count+draft.ReviewGems.Count>0?Alert:Mint;
         changing=false;UpdateActions();
     }

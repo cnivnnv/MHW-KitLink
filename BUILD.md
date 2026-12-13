@@ -22,10 +22,10 @@ pwsh -NoProfile -File .\stracker\build.ps1 -Test -Package
 
 脚本遇到依赖校验失败、编译失败或测试失败时会停止。仅编译可以去掉两个开关。建议用独立的 PowerShell 进程运行，临时环境变量随进程退出而释放。
 
-1. [装备数据清单](tools/catalog.lock.json) 固定两个公开仓库的提交及 25 份 JSON 的 SHA-256。构建时从 GitHub 获取，生成 `src/Catalog.tsv`，再核对完整表的哈希。原始数据与生成表均不跟踪。
+1. [装备数据清单](tools/catalog.lock.json) 固定三个公开仓库的提交及 29 份 JSON 的 SHA-256。构建时从 GitHub 获取，生成 `src/Catalog.tsv`，再核对完整表的哈希。原始数据与生成表均不跟踪。
 2. [OCR 获取脚本](tools/Fetch-Ocr.ps1) 从 ModelScope 获取 PP-OCRv5 移动版模型，从 GitHub 获取配套许可。模型和许可均校验 SHA-256。依赖缓存在 `dev/`。
 3. .NET 从 NuGet 还原依赖。项目使用 ONNX Runtime 1.22.1 和 Windows x64 运行时 8.0.34。[运行文件清单](stracker/runtime.sha256) 固定 297 个非项目文件，结合新编译的 4 个面板文件生成插件与检查器使用的清单。升级运行库时请先核查来源、版本与许可，不要跳过校验。
-4. Zig 构建原生插件。加上 `-Test` 后还会运行模拟游戏、组合栏编号不符时的只读模式、共用目录、装备箱、分享码、备份、界面、识图与安装路径测试。测试图片由程序生成，输出在 `dev/stracker/ocr-check/`。这些测试不包含真实游戏写入或存档恢复验收。
+4. Zig 构建原生插件。加上 `-Test` 后还会运行模拟游戏、组合栏重排、异常空栏隔离与只读保护、共用目录、装备箱、分享码、备份、界面、识图与安装路径测试。测试图片由程序生成，输出在 `dev/stracker/ocr-check/`。这些测试不包含真实游戏写入或存档恢复验收。
 5. 加上 `-Package` 后，脚本只选择清单内的文件、插件和许可声明，生成一份手动安装包并逐项回读。
 
 首次构建需要访问 GitHub、ModelScope 和 NuGet。后续可复用已校验的缓存。使用完整的本地 NuGet 包源时可以加上 `-NuGetSource <目录>`。在多套 SDK 共存的电脑上，先用 `dotnet --version` 和 `zig version` 核对实际选中的版本。
@@ -34,7 +34,7 @@ pwsh -NoProfile -File .\stracker\build.ps1 -Test -Package
 
 | 文件 | 使用方法 |
 | --- | --- |
-| `dist/KitLink-0.4.0-beta5-手动安装.zip` | 解压后将唯一的 nativePC 合并到游戏根目录 |
+| `dist/KitLink-0.4.0-beta6-手动安装.zip` | 解压后将唯一的 nativePC 合并到游戏根目录 |
 | `dist/KitLink-Check.exe` | 核对本次构建的插件与面板文件，不能证明实际游戏兼容性 |
 | `dist/先看这里.txt`、`LICENSE`、`SHA256SUMS.txt` | 使用说明、许可与文件校验值 |
 

@@ -161,7 +161,7 @@ internal sealed partial class Desk
             !state.Ready?"等待据点":!verified.Matches(state)?"请重新读取":pending?"请先保存已登记组合":
             snap?.Hunter.PresetsReadOnly==true?"组合栏只读 · 暂停登记":
             unsaved?"请先在游戏保存并重新读取":current.Existing>=0?$"已有组合 {current.Existing+1:D3}":
-            current.Destination<0?"装备组合已满":current.Available==0?"没有匹配的装备":null;
+            current.Destination<0?(snap?.Hunter.PresetMismatchCount>0?"没有可核实的空栏":"装备组合已满"):current.Available==0?"没有匹配的装备":null;
         reasonLabel.Text=reason??"";
         reasonLabel.Visible=reason!=null;
         register.Text=reason==null?$"登记到空栏  {current!.Destination+1:D3}":"";

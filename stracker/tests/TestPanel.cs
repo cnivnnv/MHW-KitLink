@@ -27,7 +27,7 @@ internal sealed partial class Desk
         var other=Build.Decode(validCode);other.Jewels[0]=-1;
         var target=Match.Resolve(normal,other);
         Require(target.Destination==0 && target.Existing<0,"normal registration");
-        foreach(var (i,value) in new[]{(0,-1),(5,6),(87,0),(223,int.MaxValue)}){
+        foreach(var (i,value) in new[]{(5,-1),(5,6),(87,5),(5,int.MaxValue)}){
             int pos=0x1b6955+i*676;
             Put(pos,value);
             var before=raw.ToArray();
@@ -37,7 +37,7 @@ internal sealed partial class Desk
             Require(before.SequenceEqual(raw) && h.GearBox.Count==1 && h.Stock[10]==1 &&
                 h.Current.Indices[0]==4 && Build.Export(h,h.Current).Encode()==validCode,"lost equipment in preview");
             Require(h.Empty.All(x=>!x) && h.Sets[i]==null,"uncertain row trusted");
-            if(i!=5)Require(h.Sets[5]?.Same(normal.Current)==true,"unrelated verified preset lost");
+            Require(h.Sets[5]==null,"conflicted occupied slot must be quarantined");
             var preview=Match.Resolve(h,other);
             Require(preview.Destination<0 && preview.Available==1 && preview.Selected.Indices[0]==4,"preview needs read-only matching");
             var frame=Frame.Create(normal);
@@ -47,7 +47,7 @@ internal sealed partial class Desk
             using var desk=new Desk{demo=true};
             desk.state=desk.reading=new Status(true,1,12,8,0);
             desk.LoadSnapshot(new Snapshot("example",1,"",h));desk.FinishReading();
-            Require(desk.copy.Enabled && desk.scan.Enabled && desk.OwnCode(desk.worn)==validCode && desk.info.Text.Contains($"{i+1:D3}"),"current export or warning unavailable");
+            Require(desk.copy.Enabled && desk.scan.Enabled && desk.OwnCode(desk.worn)==validCode && desk.info.Text.Contains($"{h.FirstPresetMismatch+1:D3}"),"current export or warning unavailable");
             desk.SetCode(other.Encode());
             Require(desk.current?.Available==1 && !desk.register.Enabled && desk.reasonLabel.Text.Contains("只读"),
                 "registration must explicitly stay read-only");
@@ -58,15 +58,51 @@ internal sealed partial class Desk
             desk.LoadSnapshot(new Snapshot("example",1,"",Save.Parse(raw,preview:true)),null,other.Encode());desk.FinishReading();
             Require(desk.register.Enabled,"healthy read did not restore registration");
         }
+        foreach(var (i,value) in new[]{(0,-1),(0,224),(1,0),(0,int.MaxValue),(223,0)}){
+            int pos=0x1b6955+i*676;
+            Put(pos,value);
+            var partly=Save.Parse(raw,preview:true);
+            var safePlan=Match.Resolve(partly,other);
+            Require(!partly.PresetsReadOnly && !partly.Empty[0] && !partly.Empty[i] && safePlan.Destination==(i==1?2:1),
+                "must skip all conflicting blanks");
+            try{Save.Parse(raw);throw new Exception("role recovery must remain strict");}catch(InvalidDataException){}
+            var bytes=Frame.Create(partly);
+            var before=bytes.ToArray();
+            NativeSet.Commit(bytes,partly,safePlan);
+            int at=NativeSet.First+NativeSet.Stride*safePlan.Destination;
+            Require(bytes.AsSpan(0,at+12).SequenceEqual(before.AsSpan(0,at+12)) &&
+                bytes.AsSpan(at+NativeSet.Stride).SequenceEqual(before.AsSpan(at+NativeSet.Stride)),"changed excluded blanks");
+            Put(pos+584,1);
+            Require(Save.Parse(raw,preview:true).PresetsReadOnly,"unverified dye must block malformed table");
+            Put(pos+584,0);Put(pos,i);
+        }
         // A duplicate can discredit an earlier row. Never silently use the first match.
         Put(0x1b6955+676*223,5);
         var duplicate=Save.Parse(raw,preview:true);
         Require(duplicate.Sets[5]==null && Match.Resolve(duplicate,outfit).Existing==-1,"duplicate header reused");
         for(int i=0;i<224;i++)Put(0x1b6955+i*676,(i+1)%224);
-        var shifted=Save.Parse(raw,preview:true);
-        Require(shifted.PresetMismatchCount==224 && shifted.Sets.All(x=>x==null)
-            && shifted.Empty.All(x=>!x) && Build.Export(shifted,shifted.Current).Encode()==validCode,
-            "unrecognized order must not hide current wear or allow a write");
+        var shifted=Save.Parse(raw);
+        Require(!shifted.PresetsReadOnly && shifted.Empty.Count(x=>x)==223 &&
+            shifted.Sets[5]?.Same(normal.Current)==true && Build.Export(shifted,shifted.Current).Encode()==validCode &&
+            Match.Resolve(shifted,outfit).Existing==5,"reordering must preserve physical slot positions");
+        var movedPlan=Match.Resolve(shifted,other);
+        var shuffled=Frame.Create(shifted);
+        Require(movedPlan.Destination==0 && BitConverter.ToInt32(shuffled,NativeSet.First+8)==1,"reordered blank");
+        var original=shuffled.ToArray();
+        NativeSet.Commit(shuffled,shifted,movedPlan);
+        Require(BitConverter.ToInt32(shuffled,NativeSet.First+8)==1 &&
+            shuffled.AsSpan(NativeSet.First+NativeSet.Stride).SequenceEqual(original.AsSpan(NativeSet.First+NativeSet.Stride)),
+            "write followed an ID instead of the physical blank");
+        var changed=Frame.Create(normal);
+        var unchanged=changed.ToArray();
+        try{NativeSet.Commit(changed,shifted,movedPlan);throw new Exception("stale live order accepted");}
+        catch(InvalidDataException){}
+        Require(changed.SequenceEqual(unchanged),"reordered while previewing");
+        // Reordering + a duplicate is not a permutation. Exclude both copies, not innocent rows.
+        Put(0x1b6955+676*223,6);
+        var broken=Save.Parse(raw,preview:true);
+        Require(broken.PresetsReadOnly && broken.Sets[5]==null && broken.Empty.All(v=>!v),"permuted duplicate trusted");
+        Put(0x1b6955+676*223,0);
         Put(0xe6615,2499);
         try{Save.Parse(raw,preview:true);throw new Exception("invalid current equipment allowed");}catch(InvalidDataException){}
         try{Save.Open(new byte[Save.Size],1,preview:true);throw new Exception("invalid checksum allowed");}catch(InvalidDataException){}
