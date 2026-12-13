@@ -35,7 +35,9 @@ if ((Get-FileHash src\Catalog.tsv).Hash -ne '9c6d87d8b0292fada4bd23ddcab0b759cdf
 }
 & "$PWD\tools\Fetch-Ocr.ps1"
 Invoke-KitVerification dotnet publish stracker\panel @flags -o "$base\app"
+Invoke-KitVerification dotnet publish stracker\panel @flags '-p:SelfContained=false' -o "$base\lite\app"
 Invoke-KitVerification python -X utf8 stracker\manifest.py
+& "$PSScriptRoot\build-native.ps1" plugin -Lite
 & "$PSScriptRoot\build-native.ps1" plugin
 Invoke-KitVerification python -X utf8 stracker\manifest.py --checker
 $framework = "$env:windir\Microsoft.NET\Framework64\v4.0.30319"
@@ -49,6 +51,9 @@ if ($Test) {
     Push-Location $base
     try {
         Invoke-KitVerification .\gates.exe
+        Invoke-KitVerification .\probe.exe
+        & "$PSScriptRoot\build-native.ps1" probe -Lite
+        Set-Location "$base\lite"
         Invoke-KitVerification .\probe.exe
         Set-Location "$base\check"
         Invoke-KitVerification ..\host.exe

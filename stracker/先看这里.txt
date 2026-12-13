@@ -17,19 +17,24 @@ https://www.nexusmods.com/monsterhunterworld/mods/1982?tab=files
 仅为 KitLink 安装时，在作者的 4.0 压缩包里找到 dinput8.dll、loader.dll、loader-config.json，把这三个文件放到 MonsterHunterWorld.exe 旁边。已有同名文件时先备份并核对来源，保留既有配置，确认 enablePluginLoader 为 true。前置的这三个文件请放在游戏根目录，勿放进 nativePC。
 作者包里的 QuestLoader.dll 和 MonsterLoader.dll 分别用于额外的任务和怪物加载。KitLink 本体用不到这两项。其他 MOD 已在使用时请保留并按相应作者要求核对依赖。
 
-手动安装 KitLink
-GitHub 的源码 ZIP 不能直接安装。可以按仓库构建说明生成手动安装包和检查器，也可以从作者分享包中解压取得。
+安装 KitLink
+分享包请先解压一次。找到里面的本体 ZIP、KitLink-Check.exe、图解教程和文字说明。只有本体 ZIP 可以直接拖入狩技盒子。GitHub 的 Download ZIP 是源码。
 
-  ① 将 KitLink-0.4.0-beta6-手动安装.zip 解压到临时文件夹，里面只有一个 nativePC。
-  ② 复制这个 nativePC，粘贴到上面打开的游戏目录。让 nativePC 和 MonsterHunterWorld.exe 并排放。不要先双击进入游戏里的 nativePC。
-  ③ 已有 nativePC 时选择合并，保留其他 MOD。遇到同名文件，先备份，只更新属于旧版 KitLink 的文件。不要整夹替换。
+  完整版    KitLink-0.4.0-beta6-完整版.zip    自带 .NET 8 桌面运行库。首次使用或不确定时推荐。
+  精简版    KitLink-0.4.0-beta6-精简版.zip    使用本机的 .NET 8 桌面运行库 x64。两个版本功能相同，只装一份。
+  可先打开 KitLink-Check.exe 看第一行环境提示。精简版对应 Microsoft.WindowsDesktop.App 8.0.x，只有普通 .NET、ASP.NET、x86 或其他大版本时请选择完整版。需要另装时请在微软页面选择 .NET Desktop Runtime 8.0 的 Windows x64 安装程序。
+  https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0
+
+  使用狩技盒子    选《怪物猎人：世界》，将本体 ZIP 直接拖入，安装并启用。保留本体 ZIP 原样，别拖外层分享包。
+  自己安装    解压同一份本体 ZIP，把唯一的 nativePC 复制到 MonsterHunterWorld.exe 旁边。已有 nativePC 时合并，保留其他 MOD。请勿把它再放进游戏里的 nativePC。
+  切换版本    请先退出游戏和面板。用盒子安装的先停用、卸载原 KitLink。自行安装的请把 nativePC\KitLink\Stracker 文件夹和 nativePC\plugins\KitLink.Stracker.dll 备份并移到游戏外，再安装新包。请勿把精简版直接覆盖到完整版上。已在使用 beta6 完整版可继续使用。
 
 装好后检查
-  双击同一次构建生成的 KitLink-Check.exe，必要时选择 MonsterHunterWorld.exe。插件应显示一致，独立面板应显示 301 / 301。文件检查通过后仍需在游戏验证功能。
+  双击同一次构建生成的 KitLink-Check.exe，必要时选择 MonsterHunterWorld.exe。插件应显示一致，独立面板的完整版应显示 301 / 301，精简版应显示 12 / 12，且没有缺少运行库或混装的提示。文件检查通过后仍需在游戏验证功能。
   KitLink 本体的路径只经过一层 nativePC
     nativePC\plugins\KitLink.Stracker.dll
     nativePC\KitLink\Stracker\KitLink.Panel.exe
-  第二层 nativePC\nativePC 只有其他 MOD 时请保留。检查器只根据 KitLink 主文件判断层级。若提示「额外副本」，先核对第一层的插件和面板，不要整夹删除。若提示「目录重复」且第一层缺文件，停用错装的 KitLink，再按以上步骤手动重装。
+  第二层 nativePC\nativePC 只有其他 MOD 时请保留。检查器只根据 KitLink 主文件判断层级。若提示「额外副本」，先核对第一层的插件和面板，不要整夹删除。若提示「目录重复」且第一层缺文件，停用错装的 KitLink，再按以上步骤重装。
   如果旧版报「装备组合布局异常」，请同时更新本体中的插件和面板，重启游戏。组合中间可以留空。编号完整且唯一时，调整过顺序也能正常登记，无需清空组合或回档。编号重复或越界时，仅在能确认相关栏全为空时跳过这些栏，其余空栏照常使用。若有已用栏受影响或无法确认，仍可识图、预览和导出，暂停登记。可在据点保存后点「重新读取」。仍提示只读时请在游戏中手动换装，反馈首处栏号和数量即可，无需发送存档。
   启动游戏后进入角色，在据点按 F9。若识图提示缺少 VCRUNTIME140 或 MSVCP140，可安装微软 Visual C++ v14 x64 运行库。
   https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist

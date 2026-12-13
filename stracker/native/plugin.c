@@ -42,6 +42,14 @@ static void release_panel(void){
 static int verify_panel(void){
     static wchar_t dir[1026];
     if(!join(dir,1026,panelDir,L"\\"))return 0;
+#ifdef KITLINK_LITE
+    // A private host left over from the full edition can redirect the shared-runtime app.
+    static const wchar_t *const privateRuntime[]={L"hostfxr.dll",L"hostpolicy.dll",L"coreclr.dll",L"System.Private.CoreLib.dll",L"System.Windows.Forms.dll"};
+    for(unsigned i=0;i<sizeof privateRuntime/sizeof *privateRuntime;i++){
+        if(!join(path,1280,dir,privateRuntime[i]) || GetFileAttributesW(path)!=INVALID_FILE_ATTRIBUTES ||
+           GetLastError()!=ERROR_FILE_NOT_FOUND)return 0;
+    }
+#endif
     for(unsigned i=0;i<sizeof files/sizeof *files;i++){
         if(!join(path,1280,dir,files[i].path) || !matches(path,files[i].hash,&held[i])){
             release_panel();return 0;
@@ -157,7 +165,11 @@ static void open_panel(int supported){
     if(exists(L"\\winmm.dll") && exists(L"\\nativePC\\plugins\\CSharp\\KitLink\\KitLink.dll")){
         inform(L"检测到旧版 KitLink 和 winmm.dll。请退出游戏，停用旧版 KitLink，再启动游戏。无需删除其他模组。");return;
     }
+#ifdef KITLINK_LITE
+    if(!verify_panel()){inform(L"精简版文件不完整或混入了完整版。请退出游戏，用 KitLink-Check.exe 检查。");return;}
+#else
     if(!verify_panel()){inform(L"面板文件缺失或版本不一致。请运行安装检查，核对 nativePC 目录层级。");return;}
+#endif
     if(!start(&child,panelDir,panelExe)){
         release_panel();inform(L"面板启动失败。请检查安装路径、权限和完整性。");
     }

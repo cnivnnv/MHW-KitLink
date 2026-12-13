@@ -1,4 +1,4 @@
-"""Create a manual installation archive using explicit paths, independent of previous releases."""
+"""Build both single-root installation archives using explicit paths, independent of previous releases."""
 import os
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -34,12 +34,15 @@ def notices():
             yield name + "-" + Path(notes).stem + ".txt", folder / notes
 
 
-def inputs():
-    data = {PANEL + k: v for k, v in approved().items()}
-    data[PLUGIN] = (work / "KitLink.Stracker.dll").read_bytes()
+def inputs(lite=False):
+    data = {PANEL + k: v for k, v in approved(lite=lite).items()}
+    location = work / "lite" if lite else work
+    data[PLUGIN] = (location / "KitLink.Stracker.dll").read_bytes()
+    if any(check(raw).encode() not in data[PLUGIN] for name, raw in data.items() if name != PLUGIN):
+        raise ValueError("Plugin disagrees with panel manifest")
     for name, path in notices():
         data[PANEL + "Notices/" + name] = path.read_bytes()
-    if len(data) != 320 or any(not value for value in data.values()):
+    if len(data) != (31 if lite else 320) or any(not value for value in data.values()):
         raise ValueError("Incomplete package")
     return data
 
@@ -65,17 +68,20 @@ def archive(path, data):
 def main():
     dist = root / "dist"
     dist.mkdir(exist_ok=True)
-    data = inputs()
-    path = dist / f"KitLink-{VERSION}-手动安装.zip"
-    archive(path, data)
-    files = [path]
+    files = []
+    for lite, edition in ((False, "完整版"), (True, "精简版")):
+        data = inputs(lite)
+        path = dist / f"KitLink-{VERSION}-{edition}.zip"
+        archive(path, data)
+        files.append(path)
+        print("PASS verified", edition, len(data), "files. Output: dist/")
     for item in (work / "KitLink-Check.exe", root / "stracker" / "先看这里.txt", root / "LICENSE"):
         path = dist / item.name
         path.write_bytes(item.read_bytes())
         files.append(path)
     (dist / "SHA256SUMS.txt").write_text(
         "".join(f"{check(p.read_bytes())}  {p.name}\n" for p in files), encoding="utf-8", newline="\n")
-    print("PASS verified manual ZIP,", len(data), "files. Output: dist/")
+
 
 
 if __name__ == "__main__":
