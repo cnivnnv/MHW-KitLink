@@ -30,7 +30,8 @@ internal sealed class Archive:Board
         imports=B("导入记录",265,20,150,()=>LoadRows(false));
         backups=B("存档备份",424,20,150,()=>LoadRows(true));
         createRole=B(s==null?"只备份角色":$"只备份角色 {s.Slot+1}",594,20,135,ManualRole,true);
-        createRole.Enabled=s!=null;
+        createRole.Enabled=s!=null && !s.Hunter.PresetsReadOnly;
+        if(s?.Hunter.PresetsReadOnly==true)createRole.Text="请备份全部";
         create=B("备份全部",737,20,125,Manual);
         create.Enabled=s!=null;
         B("刷新",873,20,99,()=>LoadRows(backup,Selected?.Id));

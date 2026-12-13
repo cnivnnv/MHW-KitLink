@@ -1,11 +1,11 @@
-"""Create both installer layouts using explicit paths, independent of previous releases."""
+"""Create a manual installation archive using explicit paths, independent of previous releases."""
 import os
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from manifest import approved, check, root, work
 
-VERSION = "0.4.0-beta4"
+VERSION = "0.4.0-beta5"
 PANEL = "KitLink/Stracker/"
 PLUGIN = "plugins/KitLink.Stracker.dll"
 VENDOR = root / "src" / "vendor"
@@ -31,7 +31,7 @@ def notices():
         folder = nuget / name / version
         yield name + "-LICENSE.txt", folder / license_file
         if notes:
-            yield name + "-" + notes, folder / notes
+            yield name + "-" + Path(notes).stem + ".txt", folder / notes
 
 
 def inputs():
@@ -44,7 +44,8 @@ def inputs():
     return data
 
 
-def archive(path, prefix, data):
+def archive(path, data):
+    prefix = "nativePC/"
     temp = path.with_suffix(".zip.tmp")
     with ZipFile(temp, "w") as output:
         for name in sorted(data):
@@ -65,18 +66,16 @@ def main():
     dist = root / "dist"
     dist.mkdir(exist_ok=True)
     data = inputs()
-    files = []
-    for label, prefix in (("狩技盒子", ""), ("手动安装", "nativePC/")):
-        path = dist / f"KitLink-{VERSION}-{label}.zip"
-        archive(path, prefix, data)
-        files.append(path)
+    path = dist / f"KitLink-{VERSION}-手动安装.zip"
+    archive(path, data)
+    files = [path]
     for item in (work / "KitLink-Check.exe", root / "stracker" / "先看这里.txt", root / "LICENSE"):
         path = dist / item.name
         path.write_bytes(item.read_bytes())
         files.append(path)
     (dist / "SHA256SUMS.txt").write_text(
         "".join(f"{check(p.read_bytes())}  {p.name}\n" for p in files), encoding="utf-8", newline="\n")
-    print("PASS verified both ZIP layouts,", len(data), "files each. Output: dist/")
+    print("PASS verified manual ZIP,", len(data), "files. Output: dist/")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ def tests():
         (game/'loader-config.json').write_text('{"enablePluginLoader":false}',encoding='utf8')
         (game/'nativePC/nativePC').mkdir(parents=True)
         out=report(game)
-        assert '重复' in out and 'enablePluginLoader' in out and '未安装' in out and '不匹配' in out
+        assert '目录重复' not in out and 'enablePluginLoader' in out and '未安装' in out and '不匹配' in out
         nested=game/'nativePC/nativePC/plugins/KitLink.Stracker.dll'
         nested.parent.mkdir()
         nested.touch()
@@ -39,6 +39,22 @@ def tests():
         (plugin/'JureiSojutsu.dll').touch()
         valid=report(game)
         assert '301 / 301' in valid and '咒灵' in valid and '未安装' not in valid and str(tmp) not in valid
+        # The box can leave unrelated files here. Do not flag, move or load them.
+        other=game/'nativePC/nativePC/KitLink/skin/other.txt'
+        other.parent.mkdir(parents=True)
+        other.write_bytes(b'other mod')
+        nested.parent.mkdir()
+        (nested.parent/'Other.dll').touch()
+        assert report(game)==valid,'unrelated nested mod changed the report'
+        nested.touch()
+        assert '额外副本' in report(game) and '301 / 301' in report(game)
+        nested.unlink()
+        duplicate=game/'nativePC/nativePC/KitLink/Stracker/KitLink.Panel.exe'
+        duplicate.parent.mkdir()
+        duplicate.touch()
+        assert '额外副本' in report(game)
+        duplicate.unlink()
+        assert report(game)==valid and other.read_bytes()==b'other mod'
         (panel/'ocr/det.onnx').unlink()
         (game/'winmm.dll').touch()
         old=plugin/'CSharp/KitLink/KitLink.dll'

@@ -6,11 +6,11 @@ namespace KitLink;
 
 internal sealed record Snapshot(string Path,int Slot,string Digest,Hunter Hunter)
 {
-    public static Snapshot Load(string file,int slot) {
+    public static Snapshot Load(string file,int slot,bool preview=false) {
         Require(new FileInfo(file).Length==Save.Size, "仅支持 Steam 冰原版 SAVEDATA1000。");
         byte[] bytes=File.ReadAllBytes(file);
         var digest=Convert.ToHexString(SHA256.HashData(bytes));
-        return new(file,slot,digest,Save.Open(bytes,slot));
+        return new(file,slot,digest,Save.Open(bytes,slot,preview));
     }
     public void CheckFile() {
         using var f=File.OpenRead(Path);
@@ -55,13 +55,13 @@ internal static class Save
             BitConverter.ToInt64(bytes,88)==0x3010C8 && BitConverter.ToUInt32(bytes,0x3010C8)==0xAD35B985u,
             "存档校验失败。请等待保存结束后再试。");
     }
-    public static Hunter Open(byte[] bytes,int slot) {
+    public static Hunter Open(byte[] bytes,int slot,bool preview=false) {
         try{
             Require(bytes.Length==Size && (uint)slot<3,"存档大小或角色位置不正确。");
             Unlock(bytes);
             int start=SlotStart+slot*SlotSpan;
             MHBuilder.SaveData.IceborneCrypto.DecryptRegion(bytes,start,SlotLength);
-            return Parse(bytes.AsSpan(start,SlotLength));
+            return Parse(bytes.AsSpan(start,SlotLength),preview);
         } finally { CryptographicOperations.ZeroMemory(bytes); }
     }
     static int I(ReadOnlySpan<byte> a,int p) => BinaryPrimitives.ReadInt32LittleEndian(a.Slice(p,4));
@@ -76,7 +76,7 @@ internal static class Save
         byte[] tuning=[..g.Slice(56,12),..g.Slice(80,7),..g.Slice(98,12),..g.Slice(114,10)];
         return new(index,new(family,id),I(g,16),Ints(g,24,3),Ints(g,36,5),tuning);
     }
-    internal static Hunter Parse(ReadOnlySpan<byte> a){
+    internal static Hunter Parse(ReadOnlySpan<byte> a,bool preview=false){
         Require(I(a,92)>0 && I(a,68)>0,"这个角色位没有可读取的游戏进度。");
         var h=new Hunter{ Rank=I(a,68), MasterRank=I(a,72), Layered=Ints(a,Layered,5) };
         Require(h.Layered.All(x=>x is >=-1 and <4096),"外观数据异常。");
@@ -113,13 +113,29 @@ internal static class Save
             foreach(int j in g.Jewels) h.Add(j);
         }
         h.Current=h.FromCurrent(Ints(a,Current,10));
-        for(int i=0;i<224;i++){
-            int p=Sets+676*i;
-            Require(I(a,p)==i,"装备组合布局异常。");
+        // Read the inventory independently. A stored ID is never a byte offset or write target.
+        // Registration and restore callers keep strict mode. In preview, quarantine both sides
+        // of a duplicate and never advertise a writable slot in a disputed table.
+        const int stride=676;
+        int count=h.Sets.Length;
+        Require(a.Length>=Sets+stride*count,"装备组合数据不完整。");
+        Span<byte> disputed=stackalloc byte[count];
+        disputed.Clear();
+        for(int i=0;i<count;i++){
+            int id=I(a,Sets+stride*i);
+            if(id==i)continue;
+            Require(preview,$"装备组合第 {i+1:D3} 栏编号不符，已停止操作。");
+            h.NotePresetMismatch(i);
+            disputed[i]=1;
+            if((uint)id<(uint)count)disputed[id]=1;
+        }
+        for(int i=0;i<count;i++){
+            if(disputed[i]!=0)continue;
+            int p=Sets+stride*i;
             int[] ids=Ints(a,p+260,9), deco=Ints(a,p+296,27), parts=Ints(a,p+404,5);
             h.HasLayered[i]=a.Slice(p+616,20).IndexOfAnyExcept((byte)255)>=0 || I(a,p+640)!=0 || I(a,p+644)!=0;
             if(ids[0]==-1){
-                h.Empty[i]=a[p+4]==0 && !h.HasLayered[i] && I(a,p+584)==0 && I(a,p+588)==0 && ids.All(x=>x==-1) && deco.All(x=>x==-1) && parts.All(x=>x==-1);
+                h.Empty[i]=!h.PresetsReadOnly && a[p+4]==0 && !h.HasLayered[i] && I(a,p+584)==0 && I(a,p+588)==0 && ids.All(x=>x==-1) && deco.All(x=>x==-1) && parts.All(x=>x==-1);
                 continue;
             }
             int bug=h.Find(0,ids[0])?.Key.Glaive==true ? parts[0] : -1;

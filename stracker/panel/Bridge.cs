@@ -124,6 +124,7 @@ internal sealed class Bridge : IDisposable
             ..(includeLayers?h.Layered:Layout.Blank(5)),..h.ArmorDyes,..(includeLayers?h.OverlayDyes:new int[8]),includeLayers?1:0];
     }
     internal string Register(Status expected,Snapshot snap,Plan plan,string name,bool includeLayers=false){
+        Require(!snap.Hunter.PresetsReadOnly,"装备组合栏编号不符，只能预览，已取消登记。");
         return Recovery.Exclusive(()=>{
 #if STRACKER_TEST
             bool CorrectFile()=>TestPanel.SaveCopy.Equals(snap.Path,StringComparison.OrdinalIgnoreCase);

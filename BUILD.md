@@ -25,8 +25,8 @@ pwsh -NoProfile -File .\stracker\build.ps1 -Test -Package
 1. [装备数据清单](tools/catalog.lock.json) 固定两个公开仓库的提交及 25 份 JSON 的 SHA-256。构建时从 GitHub 获取，生成 `src/Catalog.tsv`，再核对完整表的哈希。原始数据与生成表均不跟踪。
 2. [OCR 获取脚本](tools/Fetch-Ocr.ps1) 从 ModelScope 获取 PP-OCRv5 移动版模型，从 GitHub 获取配套许可。模型和许可均校验 SHA-256。依赖缓存在 `dev/`。
 3. .NET 从 NuGet 还原依赖。项目使用 ONNX Runtime 1.22.1 和 Windows x64 运行时 8.0.34。[运行文件清单](stracker/runtime.sha256) 固定 297 个非项目文件，结合新编译的 4 个面板文件生成插件与检查器使用的清单。升级运行库时请先核查来源、版本与许可，不要跳过校验。
-4. Zig 构建原生插件。加上 `-Test` 后还会运行模拟游戏、装备箱、分享码、备份、界面、识图与安装路径测试。测试图片由程序生成，输出在 `dev/stracker/ocr-check/`。这些测试不包含真实游戏写入或存档恢复验收。
-5. 加上 `-Package` 后，脚本只选择清单内的文件、插件和许可声明，分别生成两个安装包并逐项回读。
+4. Zig 构建原生插件。加上 `-Test` 后还会运行模拟游戏、组合栏编号不符时的只读模式、共用目录、装备箱、分享码、备份、界面、识图与安装路径测试。测试图片由程序生成，输出在 `dev/stracker/ocr-check/`。这些测试不包含真实游戏写入或存档恢复验收。
+5. 加上 `-Package` 后，脚本只选择清单内的文件、插件和许可声明，生成一份手动安装包并逐项回读。
 
 首次构建需要访问 GitHub、ModelScope 和 NuGet。后续可复用已校验的缓存。使用完整的本地 NuGet 包源时可以加上 `-NuGetSource <目录>`。在多套 SDK 共存的电脑上，先用 `dotnet --version` 和 `zig version` 核对实际选中的版本。
 
@@ -34,9 +34,8 @@ pwsh -NoProfile -File .\stracker\build.ps1 -Test -Package
 
 | 文件 | 使用方法 |
 | --- | --- |
-| `dist/KitLink-0.4.0-beta4-狩技盒子.zip` | 用于会自动写入 nativePC 的盒子，第一层为 KitLink 和 plugins |
-| `dist/KitLink-0.4.0-beta4-手动安装.zip` | 解压后将唯一的 nativePC 合并到游戏根目录 |
+| `dist/KitLink-0.4.0-beta5-手动安装.zip` | 解压后将唯一的 nativePC 合并到游戏根目录 |
 | `dist/KitLink-Check.exe` | 核对本次构建的插件与面板文件，不能证明实际游戏兼容性 |
 | `dist/先看这里.txt`、`LICENSE`、`SHA256SUMS.txt` | 使用说明、许可与文件校验值 |
 
-只安装其中一种本体包。加载器请从[原作者页面](https://www.nexusmods.com/monsterhunterworld/mods/1982?tab=files)单独取得。不要把整个开发目录、面板测试目录、历史记录或个人游戏目录打包分发。再分发前请阅读[使用许可](LICENSE)和[第三方声明](src/vendor/SOURCES.md)。
+先退出游戏和面板，再将手动安装包中的 nativePC 合并到 MonsterHunterWorld.exe 所在目录。不要进入游戏里的 nativePC 再解压。加载器请从[原作者页面](https://www.nexusmods.com/monsterhunterworld/mods/1982?tab=files)单独取得。不要把整个开发目录、面板测试目录、历史记录或个人游戏目录打包分发。再分发前请阅读[使用许可](LICENSE)和[第三方声明](src/vendor/SOURCES.md)。

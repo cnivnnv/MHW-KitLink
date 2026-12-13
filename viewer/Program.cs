@@ -260,7 +260,9 @@ internal sealed partial class Desk:Form
             var b=Build.Export(h,set);
             string label=id>=0?$"装备组合 {id+1:D3}":Connected?"当前穿戴":"上次保存的穿戴";
             DrawPreview(h,b,new Plan(b,set,[],-1,0),label);
-            Message("导出会把自己的分享码复制到剪贴板。收到别人的码，点「粘贴并预览」。",false);
+            if(snap?.Hunter.PresetsReadOnly==true)
+                Message("已跳过无法确认的组合。可先在据点保存，再点「重新读取」。仍提示只读时请用游戏道具箱换装。",true);
+            else Message("导出会把自己的分享码复制到剪贴板。收到别人的码，点「粘贴并预览」。",false);
         }catch(Exception ex){ClearRows();result.Text="穿戴数据无法显示";Message(ex.Message,true);}
     }
     string OwnCode(Hunter? actual){
@@ -294,7 +296,7 @@ internal sealed partial class Desk:Form
             BeginReading();
 #endif
             string selectedFile=file.Length==0?Paths.SavePath():file;
-            var s=await Task.Run(()=>Snapshot.Load(selectedFile,number));
+            var s=await Task.Run(()=>Snapshot.Load(selectedFile,number,preview:true));
             if(IsDisposed)return;
             Hunter? actual=null;
 #if STRACKER
@@ -333,7 +335,10 @@ internal sealed partial class Desk:Form
         source.SelectedIndex=0;changing=false;
         string origin=s.Digest.Length==0?"演示数据":(file.Length==0?"Steam 存档 ":"手选文件 ")+Path.GetPathRoot(Path.GetFullPath(s.Path));
         string stamp=s.Digest.Length==0?"":$"    /    {File.GetLastWriteTime(s.Path):yyyy-MM-dd HH:mm}";
-        info.Text=$"{origin}     {h.RankText}    /    {h.GearBox.Count} 件装备    /    {h.FreeSets}"+stamp;
+        info.ForeColor=h.PresetsReadOnly?Alert:Dim;
+        info.Text=h.PresetsReadOnly
+            ? $"角色 {s.Slot+1}    {h.RankText}    /    {h.FreeSets}    ·    可导出和预览，暂停登记"
+            : $"{origin}     {h.RankText}    /    {h.GearBox.Count} 件装备    /    {h.FreeSets}"+stamp;
         if(string.IsNullOrWhiteSpace(input))ShowOwn();else SetCode(input);
     }
     public void SetCode(string text){

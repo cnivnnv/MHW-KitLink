@@ -159,6 +159,7 @@ internal sealed partial class Desk
         }
         string? reason=!Linked?"离线预览 · 游戏中按快捷键":disconnected?"游戏已断开":submitting?"核对并备份中…":loading?"正在读取…":
             !state.Ready?"等待据点":!verified.Matches(state)?"请重新读取":pending?"请先保存已登记组合":
+            snap?.Hunter.PresetsReadOnly==true?"组合栏只读 · 暂停登记":
             unsaved?"请先在游戏保存并重新读取":current.Existing>=0?$"已有组合 {current.Existing+1:D3}":
             current.Destination<0?"装备组合已满":current.Available==0?"没有匹配的装备":null;
         reasonLabel.Text=reason??"";
@@ -167,7 +168,7 @@ internal sealed partial class Desk
         register.Enabled=register.Visible=reason==null;
     }
     async void Register(){
-        if(submitting || exporting || loading || !importing || unsaved || live==null || !register.Enabled || snap is not {} s || current is not {} p || !state.Matches(verified))return;
+        if(submitting || exporting || loading || !importing || unsaved || live==null || !register.Enabled || snap is not {} s || s.Hunter.PresetsReadOnly || current is not {} p || !state.Matches(verified))return;
         if(p.Target.Encode()!=code.Text){Message("分享码已变化，请先重新预览。",true);return;}
         var expected=verified;
         submitting=true;UpdateRegistration();

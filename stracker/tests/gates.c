@@ -56,6 +56,9 @@ int test_entry(void){
     put(user+TOOLS+ROW,36,1);CHECK(valid_plan(&p,user));p.eq[7]=-1;
     p.gems[0]=404;CHECK(!valid_plan(&p,user));p.gems[0]=-1;
     p.parts[0]=16;put(wp,32,12);CHECK(!valid_plan(&p,user));p.parts[0]=-1;put(wp,32,3);
+    put(s+223*STRIDE,8,3);memcpy(before,user,sizeof user);
+    CHECK(!stage(&tx,&g,user,5000) && !tx.valid && !valid_plan(&p,user));
+    CHECK(!memcmp(user,before,sizeof user));put(s+223*STRIDE,8,223);
     CHECK(stage(&tx,&g,user,5000));
     memcpy(before,user,sizeof user);
     put(user,0xa8,4);

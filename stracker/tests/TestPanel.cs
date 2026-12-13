@@ -3,6 +3,74 @@ using static KitLink.Book;
 internal sealed partial class Desk
 {
     bool demo;
+    // Simulate a second character without opening anyone's save. Rows use the serialized format.
+    internal static void TestPresetNumbers(){
+        var raw=new byte[0x2098C0];
+        void Put(int p,int v)=>System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(raw.AsSpan(p,4),v);
+        Put(68,53);Put(72,12);Put(92,3600);
+        raw.AsSpan(0xe6615,40).Fill(255);Put(0xe6615,4);
+        for(int i=0;i<2500;i++)Put(0x11a630+126*i+4,-1);
+        int wp=0x11a630+126*4;
+        Put(wp+4,1);Put(wp+8,3);Put(wp+12,241);
+        raw.AsSpan(wp+24,32).Fill(255);raw.AsSpan(wp+98,12).Fill(255);
+        Put(wp+24,10);
+        for(int i=0;i<224;i++){
+            int row=0x1b6955+i*676;
+            Put(row,i);raw.AsSpan(row+260,164).Fill(255);raw.AsSpan(row+616,20).Fill(255);
+        }
+        int saved=0x1b6955+676*5;
+        Put(saved+260,4);Put(saved+296,10);
+        var normal=Save.Parse(raw);
+        Require(normal.Sets[5]!=null && normal.Empty[0] && normal.Stock[10]==1,"normal role");
+        var outfit=Build.Export(normal,normal.Current);
+        var validCode=outfit.Encode();
+        var other=Build.Decode(validCode);other.Jewels[0]=-1;
+        var target=Match.Resolve(normal,other);
+        Require(target.Destination==0 && target.Existing<0,"normal registration");
+        foreach(var (i,value) in new[]{(0,-1),(5,6),(87,0),(223,int.MaxValue)}){
+            int pos=0x1b6955+i*676;
+            Put(pos,value);
+            var before=raw.ToArray();
+            try{Save.Parse(raw);throw new Exception("strict restore reader accepted inconsistent slot numbers");}
+            catch(InvalidDataException){}
+            var h=Save.Parse(raw,preview:true);
+            Require(before.SequenceEqual(raw) && h.GearBox.Count==1 && h.Stock[10]==1 &&
+                h.Current.Indices[0]==4 && Build.Export(h,h.Current).Encode()==validCode,"lost equipment in preview");
+            Require(h.Empty.All(x=>!x) && h.Sets[i]==null,"uncertain row trusted");
+            if(i!=5)Require(h.Sets[5]?.Same(normal.Current)==true,"unrelated verified preset lost");
+            var preview=Match.Resolve(h,other);
+            Require(preview.Destination<0 && preview.Available==1 && preview.Selected.Indices[0]==4,"preview needs read-only matching");
+            var frame=Frame.Create(normal);
+            var snapshot=frame.ToArray();
+            try{NativeSet.Commit(frame,h,target);throw new Exception("registration on invalid layout");}catch(InvalidDataException){}
+            Require(frame.SequenceEqual(snapshot),"untrusted layout changed bytes");
+            using var desk=new Desk{demo=true};
+            desk.state=desk.reading=new Status(true,1,12,8,0);
+            desk.LoadSnapshot(new Snapshot("example",1,"",h));desk.FinishReading();
+            Require(desk.copy.Enabled && desk.scan.Enabled && desk.OwnCode(desk.worn)==validCode && desk.info.Text.Contains($"{i+1:D3}"),"current export or warning unavailable");
+            desk.SetCode(other.Encode());
+            Require(desk.current?.Available==1 && !desk.register.Enabled && desk.reasonLabel.Text.Contains("只读"),
+                "registration must explicitly stay read-only");
+            var pictureKeys=Enumerable.Repeat(Key.Empty,10).ToArray();pictureKeys[0]=new Key(9,241);
+            desk.SetCode(Build.Picture(pictureKeys,KitLink.Layout.Blank(27),0).Encode());
+            Require(desk.current?.Available==1 && !desk.register.Enabled,"reference preview blocked or unsafe");
+            Put(pos,i);
+            desk.LoadSnapshot(new Snapshot("example",1,"",Save.Parse(raw,preview:true)),null,other.Encode());desk.FinishReading();
+            Require(desk.register.Enabled,"healthy read did not restore registration");
+        }
+        // A duplicate can discredit an earlier row. Never silently use the first match.
+        Put(0x1b6955+676*223,5);
+        var duplicate=Save.Parse(raw,preview:true);
+        Require(duplicate.Sets[5]==null && Match.Resolve(duplicate,outfit).Existing==-1,"duplicate header reused");
+        for(int i=0;i<224;i++)Put(0x1b6955+i*676,(i+1)%224);
+        var shifted=Save.Parse(raw,preview:true);
+        Require(shifted.PresetMismatchCount==224 && shifted.Sets.All(x=>x==null)
+            && shifted.Empty.All(x=>!x) && Build.Export(shifted,shifted.Current).Encode()==validCode,
+            "unrecognized order must not hide current wear or allow a write");
+        Put(0xe6615,2499);
+        try{Save.Parse(raw,preview:true);throw new Exception("invalid current equipment allowed");}catch(InvalidDataException){}
+        try{Save.Open(new byte[Save.Size],1,preview:true);throw new Exception("invalid checksum allowed");}catch(InvalidDataException){}
+    }
     internal void Example(bool showImport){
         demo=true;Text="KitLink    /    Stracker 版    ·    教程演示    /    角色 1";
         LockBrowser();state=reading=new Status(true,0,50,8,0);

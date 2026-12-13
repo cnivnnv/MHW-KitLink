@@ -32,7 +32,7 @@ static class CheckStracker {
     }
     static string Report(string root){
         var b=new StringBuilder();
-        b.AppendLine("KitLink    /    Stracker 0.4.0 beta 4    ·    当前快捷键 "+Hotkey());
+        b.AppendLine("KitLink    /    Stracker 0.4.0 beta 5    ·    当前快捷键 "+Hotkey());
         b.AppendLine("独立面板自带 .NET 8 运行文件，不需要另装 .NET 11。");
         try{
             var version=Convert.ToInt32(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber","0"));
@@ -51,10 +51,13 @@ static class CheckStracker {
                     (f.Key=="MonsterHunterWorld.exe"?"    当前版本将停用游戏连接。":f.Key==Plugin?"    请核对 KitLink 本体。":"    与 4.0 样本不同，请先确认来源，勿直接覆盖。"));
                 else b.AppendLine("一致    "+f.Key);
             }
-            if(has(@"nativePC\"+Plugin) || has(@"nativePC\"+Panel+@"\KitLink.Panel.exe"))
-                b.AppendLine(@"目录重复    KitLink 装在 nativePC\nativePC。请先停用装错的 KitLink，再拖入狩技盒子专用包。保留其他 MOD。");
-            else if(Directory.Exists(Path.Combine(root,@"nativePC\nativePC")))
-                b.AppendLine(@"目录重复    存在 nativePC\nativePC，未在里面发现 KitLink 主文件。请先核对所属 MOD，勿整夹删除。");
+            // A second nativePC can belong to another mod. Check only KitLink entry points.
+            if(has(@"nativePC\"+Plugin) || has(@"nativePC\"+Panel+@"\KitLink.Panel.exe")){
+                if(has(Plugin) && has(Panel+@"\KitLink.Panel.exe"))
+                    b.AppendLine(@"额外副本    第二层 nativePC 中也有 KitLink 文件。请保留第一层的本体和其他 MOD，不要整夹删除。");
+                else
+                    b.AppendLine(@"目录重复    KitLink 文件在 nativePC\nativePC。请先停用装错的 KitLink，再按安装说明重装。保留其他 MOD。");
+            }
             if(has(@"plugins\KitLink.Stracker.dll") || has("KitLink.Stracker.dll") || has(@"KitLink\Stracker\KitLink.Panel.exe"))
                 b.AppendLine("层级错误    KitLink 缺少外层 nativePC。手动安装包请解压到游戏主程序所在目录。正确位置为 "+Plugin);
             if(has(@"nativePC\plugins\CSharp\KitLink\KitLink.dll"))

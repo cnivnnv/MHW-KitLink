@@ -1,4 +1,4 @@
-KitLink 猎装分享    /    Stracker 版 0.4.0 beta 4
+KitLink 猎装分享    /    Stracker 版 0.4.0 beta 5
 Steam《怪物猎人：世界 / 冰原》Windows x64    ·    测试版
 
 KitLink 完全免费。请从作者发布页或置顶评论下载，遇到收费激活、付费群或代装捆绑请离开。
@@ -9,33 +9,28 @@ KitLink 完全免费。请从作者发布页或置顶评论下载，遇到收费
 准备
 先退出游戏和 KitLink 面板。首次安装请另存一份 SAVEDATA1000，放在 Steam 文件夹之外。常见位置为 Steam\userdata\你的账号编号\582010\remote。游戏和 Steam 客户端可能在不同的盘。
 在 Steam 库里右键 Monster Hunter: World → 管理 → 浏览本地文件。打开后能看到 MonsterHunterWorld.exe，这一层就是下文的「游戏目录」。
-旧版用户先停用盒子里原有的 KitLink。手动安装的旧版请先将旧 KitLink 文件备份到游戏目录外。0.3.x 的插件在 nativePC\plugins\CSharp\KitLink。两版只启用一个。这个版本不需要旧包的 .NET 11 和 SharpPluginLoader。其他模组需要的前置和系统运行库请保留。
+旧版用户先将原来的 KitLink 文件备份到游戏目录外。通过管理器安装的旧版请先在管理器里停用。0.3.x 的插件在 nativePC\plugins\CSharp\KitLink。两版只启用一个。这个版本不需要旧包的 .NET 11 和 SharpPluginLoader。其他模组需要的前置和系统运行库请保留。
 
 前置　Stracker’s Loader 4.0
 已安装并能加载原生插件的玩家可跳过。本仓库不包含第三方加载器。请从作者页面下载，按原作者说明核对依赖。
 https://www.nexusmods.com/monsterhunterworld/mods/1982?tab=files
-仅为 KitLink 安装时，在作者的 4.0 压缩包里找到 dinput8.dll、loader.dll、loader-config.json，把这三个文件放到 MonsterHunterWorld.exe 旁边。已有同名文件时先备份并核对来源，保留既有配置，确认 enablePluginLoader 为 true。不要把前置拖进只写入 nativePC 的盒子。
+仅为 KitLink 安装时，在作者的 4.0 压缩包里找到 dinput8.dll、loader.dll、loader-config.json，把这三个文件放到 MonsterHunterWorld.exe 旁边。已有同名文件时先备份并核对来源，保留既有配置，确认 enablePluginLoader 为 true。前置的这三个文件请放在游戏根目录，勿放进 nativePC。
 作者包里的 QuestLoader.dll 和 MonsterLoader.dll 分别用于额外的任务和怪物加载。KitLink 本体用不到这两项。其他 MOD 已在使用时请保留并按相应作者要求核对依赖。
 
-安装 KitLink　本体二选一
-GitHub 的源码 ZIP 不能直接安装。按仓库构建说明生成两份安装包和检查器后，选择一种安装方法。
+手动安装 KitLink
+GitHub 的源码 ZIP 不能直接安装。可以按仓库构建说明生成手动安装包和检查器，也可以从作者分享包中解压取得。
 
-A　狩技盒子自动装入 nativePC
-  ① 选择《怪物猎人：世界》。只拖入 KitLink-0.4.0-beta4-狩技盒子.zip，安装并启用。
-  ② 打开这份 ZIP，第一层直接是 KitLink 和 plugins 两个文件夹。保持 ZIP 完整，不要再套一层 nativePC。
-  ③ 如果你的盒子只能写入游戏根目录，改用下面的手动方法。
-
-B　自己安装
-  ① 将 KitLink-0.4.0-beta4-手动安装.zip 解压到临时文件夹，里面只有一个 nativePC。
+  ① 将 KitLink-0.4.0-beta5-手动安装.zip 解压到临时文件夹，里面只有一个 nativePC。
   ② 复制这个 nativePC，粘贴到上面打开的游戏目录。让 nativePC 和 MonsterHunterWorld.exe 并排放。不要先双击进入游戏里的 nativePC。
-  ③ 已有 nativePC 时选择合并，保留其他 MOD。遇到同名文件，先备份，只更新属于旧版 KitLink 的文件。不要整夹替换。无需另在盒子里启用。
+  ③ 已有 nativePC 时选择合并，保留其他 MOD。遇到同名文件，先备份，只更新属于旧版 KitLink 的文件。不要整夹替换。
 
 装好后检查
   双击同一次构建生成的 KitLink-Check.exe，必要时选择 MonsterHunterWorld.exe。插件应显示一致，独立面板应显示 301 / 301。文件检查通过后仍需在游戏验证功能。
-  正确位置只有一层 nativePC
+  KitLink 本体的路径只经过一层 nativePC
     nativePC\plugins\KitLink.Stracker.dll
     nativePC\KitLink\Stracker\KitLink.Panel.exe
-  看到 nativePC\nativePC 且里面有 KitLink 时，先在盒子里停用装错的 KitLink，再用方法 A 重装。手动装错时，只移出错放的 KitLink 文件，再按方法 B 安装。不要删除整个 nativePC 或 plugins。
+  第二层 nativePC\nativePC 只有其他 MOD 时请保留。检查器只根据 KitLink 主文件判断层级。若提示「额外副本」，先核对第一层的插件和面板，不要整夹删除。若提示「目录重复」且第一层缺文件，停用错装的 KitLink，再按以上步骤手动重装。
+  如果旧版报「装备组合布局异常」，请同时更新本体中的插件和面板，重启游戏。新版会标出首个编号不符的组合栏和总数。此时可导出当前穿戴、识别截图、核对装备箱和备份全部，跳过有疑问的组合，暂停登记。可在据点保存后点「重新读取」。仍提示只读时请在游戏中手动换装，反馈首处栏号和数量即可，无需发送存档。
   启动游戏后进入角色，在据点按 F9。若识图提示缺少 VCRUNTIME140 或 MSVCP140，可安装微软 Visual C++ v14 x64 运行库。
   https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist
   https://onnxruntime.ai/docs/install/
@@ -62,5 +57,5 @@ B　自己安装
 仅双击面板程序可以预览、导出、识图、管理记录和离线恢复。登记需要从游戏里按快捷键连接。
 
 四、卸载与反馈
-正常退出游戏和面板。盒子用户只停用本体。手动用户仅移出上面列出的 KitLink.Stracker.dll 和 nativePC\KitLink\Stracker 文件夹。要切回旧版再启用旧 KitLink 及它需要的前置。不要删除整个 nativePC、plugins 或 KitLink 目录。
+正常退出游戏和面板。仅移出上面列出的 KitLink.Stracker.dll 和 nativePC\KitLink\Stracker 文件夹。要切回旧版再启用旧 KitLink 及它需要的前置。不要删除整个 nativePC、plugins 或 KitLink 目录。
 反馈请仅发送安装检查结果和问题出现的步骤。不要发存档、备份、历史记录、游戏目录、带账号的截图或个人路径。分享源码时请使用公开仓库链接。

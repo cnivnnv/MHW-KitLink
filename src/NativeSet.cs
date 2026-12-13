@@ -22,6 +22,7 @@ internal static class NativeSet
         !row.Slice(624,20).ContainsAnyExcept((byte)0xff) && Read(row,648)==0 && Read(row,652)==0 &&
         !row.Slice(Items,Mods+20-Items).ContainsAnyExcept((byte)0xff);
     public static void Validate(ReadOnlySpan<byte> user,Hunter h,Plan plan) {
+        Require(!h.PresetsReadOnly,"无法核对装备组合编号，已停止登记。");
         Require(user.Length>=End && (uint)plan.Destination<224 && h.Empty[plan.Destination],"没有可用的空白装备组合。");
         Require(plan.Available>0,"没有可用的目标装备，已取消写入。");
         var again=Match.Resolve(h,plan.Target);

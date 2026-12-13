@@ -77,7 +77,15 @@ internal sealed class Hunter
     public int Rank=0;
     public int MasterRank=0;
     public string RankText=>$"HR {Rank}    MR {(MasterRank<0?"—":MasterRank.ToString())}";
-    public string FreeSets=>$"装备组合剩余 {Empty.Count(x=>x)} / {Empty.Length} 栏";
+    public int FirstPresetMismatch {get;private set;}=-1;
+    public int PresetMismatchCount {get;private set;}
+    public bool PresetsReadOnly=>PresetMismatchCount>0;
+    internal void NotePresetMismatch(int index){
+        if(PresetMismatchCount++==0)FirstPresetMismatch=index;
+    }
+    public string FreeSets=>PresetsReadOnly
+        ? $"组合栏编号不符（首处 {FirstPresetMismatch+1:D3}，共 {PresetMismatchCount} 处） · 只读"
+        : $"装备组合剩余 {Empty.Count(x=>x)} / {Empty.Length} 栏";
     public int UnrecognizedStock=0;
     public Gear? Find(int slot, int index) => index < 0 ? null : (slot is 7 or 8 ? Tools : GearBox).GetValueOrDefault(index);
     public void Add(int jewel,int n=1) { if(jewel>=0) Stock[jewel]=checked(Stock.GetValueOrDefault(jewel)+n); }

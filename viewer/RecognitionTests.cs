@@ -12,6 +12,10 @@ internal static class RecognitionTests
             Scenarios.Test();
             Extreme.Test();
             Log("Paths, inventory, corrupt codes, backups and concurrent writes PASS");
+#if STRACKER_TEST
+            Desk.TestPresetNumbers();
+            Log("Preset ID mismatch, inventory, export, read-only guard and recovery on reload PASS");
+#endif
             CompanionCardTests.Run();
             Log("MHW companion cards PASS");
             using var engine=new Recognition();
