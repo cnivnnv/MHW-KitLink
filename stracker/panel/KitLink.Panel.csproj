@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType><UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NuGetAudit>false</NuGetAudit>
+    <LangVersion>latest</LangVersion><Version>0.4.0-beta4</Version>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier><SelfContained>true</SelfContained>
+    <RuntimeFrameworkVersion>8.0.34</RuntimeFrameworkVersion>
+    <SatelliteResourceLanguages>zh-Hans;zh-Hant;ja</SatelliteResourceLanguages>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <DefineConstants>$(DefineConstants);STRACKER</DefineConstants>
+    <DefineConstants Condition="'$(KitTest)'=='true'">$(DefineConstants);STRACKER_TEST;PREVIEW_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.22.1"/>
+    <Content Include="../../dev/ocr/det.onnx;../../dev/ocr/rec.onnx;../../dev/ocr/LICENSE-RapidOCR.txt;../../dev/ocr/LICENSE-PaddleOCR.txt" Link="ocr/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <Compile Include="../../src/*.cs"/>
+    <Compile Include="../../src/vendor/*.cs"/>
+    <Compile Include="../../viewer/*.cs"/>
+    <Compile Include="../tests/TestPanel.cs" Condition="'$(KitTest)'=='true'"/>
+    <Compile Include="../../tests/*.cs" Condition="'$(KitTest)'=='true'"/>
+    <EmbeddedResource Include="../../src/Catalog.tsv" LogicalName="KitLink.Catalog" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,41 @@
+[
+  {
+    "repository": "TanukiSharp/MHWMasterDataUtils",
+    "revision": "8c25b6256f1a604183c386e2211900f53d24019f",
+    "folder": "MHWMasterDataUtils.Exporter/data",
+    "files": {
+      "heads.json": "d6c6adf35c4dbc2ee49aa3b8792afe9f5a1a2c511fb7aae7a88f48c792fb0cc2",
+      "chests.json": "6deece78a25264a727f6fbf9cd14957ab325f329e75a4ee4010f5d35512e6008",
+      "arms.json": "a72e33a1cd5b433a0a1f40a70d69da0478d6ca05b6ca31123a9c9213184363a7",
+      "waists.json": "c0be38084c4606d97628bf388b054a60cbf5f5f703b976705800be5d22964d38",
+      "legs.json": "eb3da2d461464b8133849ed90a62d81ff6376b90bf2b591a5b9b54fba5a57510",
+      "charms.json": "db9f81042671273d33996bf9d0857a4f0543d692c26fbc4abf168d827681e434",
+      "great-swords.json": "1ad9ae68242d272e8761a9dc0a4c5a6dfaaecde54f1e8282ba9db1013c65579b",
+      "sword-and-shields.json": "749fe3c4a9f7d97f2fd3d4734c5114191e61da917776fbd338098a4494d00a04",
+      "dual-blades.json": "658e7cc39b3f82de2197b2c478b4c43ecf69e028d3b19678d9ff722d45716669",
+      "long-swords.json": "ea773143252668aab56debdf8c2cb66995f07285cc296d5a2bb872908742e3da",
+      "hammers.json": "4af046447e1e74c3264c0d676e4096f4b568547f4c69257871a5ecbe8c21f722",
+      "hunting-horns.json": "ae63834436bce7efe24a9c59831ec3ccd3df1dc54af7bb3c86d48e88d95e75a3",
+      "lances.json": "9c873734fa0dda52b89dd0aa0f5eae8fa920aa5b530f258cf545b6e060337258",
+      "gunlances.json": "25e271e6f5e122418569755426d568fb0b312cc5b728918c987d93851950414b",
+      "switch-axes.json": "1e5dc20c681f411e6e1790445c81834af4256193c8ba907978eee997bd92b29c",
+      "charge-blades.json": "41a2639143a99fb3d4c527030423b1fa4e77dfb1376f6d4610ad0e77ecabe946",
+      "insect-glaives.json": "c1c51f575d4a7a7dc59ba13a0c41761a3f8e3ec27a0cb965d05def1a36a65f21",
+      "bows.json": "380fcb9d66d59332d5ce7b8a1eb8528042534793775552add9801f1a579143fc",
+      "heavy-bowguns.json": "dc88b7d21a43fbbffb4e5f8b88429a1e21d2ec69d5095137be5f489b65c2c5cd",
+      "light-bowguns.json": "78d9c851aae1e0a899e00034bc7451c7e7f44b130a38846b37b9a39053ff05d0",
+      "items.json": "a56db9f39c115a1590cccf55d9e70a0572ee81d03028aa0db0ac516ea7eb20c4",
+      "jewels.json": "3dfe9f7a8c88d7cfe5f70f552ac2671eeb72fc2ea5ee20c25bdcadeb70df0850"
+    }
+  },
+  {
+    "repository": "kaitorque/MHBuilder",
+    "revision": "98fc42f405fb8df8eb4c49ccdd60a584c62c1cbb",
+    "folder": "data",
+    "files": {
+      "decorations.json": "ea323bb769fe9072053cbb86719bd955487ffd272506b1f6a45f34b3f7d2cba7",
+      "weapons.json": "31c7be48a5b8f91d3de698b48e3c4a838293bf26ebb1d56fc0c4631723e5a5aa",
+      "materials.json": "0cb25b9fe560509c3969de350715aa0b2e9db5a151eada89db169c2a706febe0"
+    }
+  }
+]
